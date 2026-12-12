@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   independent-reviews:
-    if: ${{ vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true' && (github.event_name == 'schedule' || inputs.enable_gemini == true) }}
+    if: ${{ (github.event_name == 'schedule' && vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true') || (github.event_name == 'workflow_dispatch' && inputs.enable_gemini == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
