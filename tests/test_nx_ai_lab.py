@@ -19,6 +19,11 @@ class TestNXAILab(unittest.TestCase):
             self.assertEqual(result["training_presentations"], 16)
             self.assertEqual(result["held_out_presentations"], 16)
             self.assertTrue(result["prediction_lock_verified"])
+            self.assertTrue(result["decoder_comparison"]["predictions_agree"])
+            self.assertTrue(result["decoder_comparison"]["comparison_performed_after_both_locks_verified"])
+            self.assertEqual(
+                result["decoder_comparison"]["scores"]["intersection"]["correct_presentations"], 16
+            )
             self.assertNotEqual(result["receiver_isolation"]["receiver_uid"], os.getuid())
             self.assertEqual(result["receiver_isolation"]["network_namespace"], "created with unshare --net")
             self.assertEqual(result["score"]["correct_presentations"], 16)
@@ -83,6 +88,33 @@ class TestNXAILab(unittest.TestCase):
         for row, label in zip(packet["training_examples"], labels):
             row["label"] = label
         predictions = nx_ai_lab.RuleBasedBaselineReceiver().predict(packet)
+        score = nx_ai_lab._audit_and_score(predictions, truth)
+        self.assertLess(score["correct_presentations"], 16)
+
+    def test_independent_decoders_agree_across_seeds(self):
+        for seed in range(30, 40):
+            _, packet, _ = nx_ai_lab._make_sender(seed)
+            first = nx_ai_lab.RuleBasedBaselineReceiver().predict(packet)
+            second = nx_ai_lab.ConstraintIntersectionReceiver().predict(packet)
+            self.assertEqual(
+                nx_ai_lab.canonical_bytes(first),
+                nx_ai_lab.canonical_bytes(second),
+                msg=f"decoder disagreement for seed {seed}",
+            )
+
+    def test_constraint_intersection_abstains_without_training(self):
+        _, packet, _ = nx_ai_lab._make_sender(41)
+        packet["training_examples"] = []
+        predictions = nx_ai_lab.ConstraintIntersectionReceiver().predict(packet)
+        self.assertTrue(all(row["abstained"] for row in predictions))
+
+    def test_constraint_intersection_rejects_shuffled_labels_as_perfect_solution(self):
+        _, packet, truth = nx_ai_lab._make_sender(42)
+        labels = [row["label"] for row in packet["training_examples"]]
+        labels = labels[1:] + labels[:1]
+        for row, label in zip(packet["training_examples"], labels):
+            row["label"] = label
+        predictions = nx_ai_lab.ConstraintIntersectionReceiver().predict(packet)
         score = nx_ai_lab._audit_and_score(predictions, truth)
         self.assertLess(score["correct_presentations"], 16)
 
