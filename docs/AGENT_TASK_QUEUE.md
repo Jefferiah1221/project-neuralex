@@ -40,7 +40,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - The updated workflow checks out main and the exact branches for PRs #13–#15 and records their commit SHAs.
 - Gemini can be run by manual workflow dispatch when its Actions secret is configured.
 - Grok is explicitly opt-in because xAI API use may incur charges.
-- Copilot code review depends on account eligibility and AI-credit availability; do not incur a charge without approval.
+- Copilot Free does not include premium PR code review. A repository-scoped Copilot Free Chat prompt is prepared at `docs/reviews/COPILOT_FREE_CHAT_REVIEW_PROMPT.md`; it still requires an interactive user session.
 - No complete external findings are currently available. Do not treat the earlier partial Gemini response as complete.
 - ChatGPT's static audit is internal analysis, not an external review.
 
