@@ -7,8 +7,9 @@ Project NEURALEX investigates machine-native communication: observable signals, 
 1. `README.md`
 2. `docs/STATUS.md/STATUS.md`
 3. `docs/AI_FIRST_ROSETTA_ARCHITECTURE.md`
-4. The protocol or design document directly relevant to the task
-5. `CONTRIBUTING.md`, if present
+4. `docs/AGENT_ISOLATION_THREAT_MODEL.md`
+5. The protocol or design document directly relevant to the task
+6. `CONTRIBUTING.md`, if present
 
 ## Evidence and research standards
 - Observe before interpreting. Preserve raw permitted observations and document provenance.
