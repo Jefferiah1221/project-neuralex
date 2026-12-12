@@ -29,8 +29,8 @@ ALLOWED_COLUMNS = set(REQUIRED_COLUMNS) | OPTIONAL_COLUMNS
 EXPECTED_TEST_TRIAL_IDS = {f"TST-{index:02d}" for index in range(1, 33)}
 
 
-def read_and_validate_csv(path):
-    """Read the receiver template and validate the 32 locked predictions."""
+def read_and_validate_csv(path, expected_signals=None, run_id=None):
+    """Read the receiver template and validate predictions against the frozen trial IDs."""
     with open(path, "r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
@@ -91,6 +91,34 @@ def read_and_validate_csv(path):
             f"prediction trial IDs do not match the frozen test schedule; "
             f"missing={missing}, unexpected={unexpected}"
         )
+    if expected_signals is not None:
+        if not isinstance(expected_signals, dict) or set(expected_signals) != {"run_id", "signals"}:
+            raise ValueError("expected-signal manifest must contain exactly run_id and signals")
+        if expected_signals["run_id"] != run_id:
+            raise ValueError("expected-signal manifest run_id does not match the requested run_id")
+        signal_rows = expected_signals["signals"]
+        if not isinstance(signal_rows, list) or len(signal_rows) != 32:
+            raise ValueError("expected-signal manifest must contain exactly 32 signals")
+        signal_by_id = {}
+        for item in signal_rows:
+            if not isinstance(item, dict) or set(item) != {"trial_id", "signal"}:
+                raise ValueError("expected-signal rows must contain exactly trial_id and signal")
+            trial_id = item["trial_id"]
+            signal = item["signal"]
+            if trial_id in signal_by_id or not isinstance(trial_id, str):
+                raise ValueError("expected-signal trial IDs must be unique strings")
+            if (
+                not isinstance(signal, list) or len(signal) != 2
+                or any(token not in SYMBOLS for token in signal)
+                or signal[0] == signal[1]
+            ):
+                raise ValueError("expected signal must contain two distinct allowed tokens")
+            signal_by_id[trial_id] = tuple(signal)
+        if set(signal_by_id) != EXPECTED_TEST_TRIAL_IDS:
+            raise ValueError("expected-signal manifest IDs do not match TST-01 through TST-32")
+        for row in rows:
+            if (row["token_1"], row["token_2"]) != signal_by_id[row["trial_id"]]:
+                raise ValueError(f"row signal does not match sender schedule for {row['trial_id']}")
     return rows
 
 
@@ -130,7 +158,10 @@ def write_exclusive(path, content, mode=0o600):
     return path
 
 
-def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protocol_revision="3"):
+def create_prediction_lock(
+    input_csv, output_json, receipt_json, run_id, protocol_revision="3",
+    expected_signals=None,
+):
     """Create a private canonical prediction file and its digest receipt."""
     output_json = Path(output_json)
     receipt_json = Path(receipt_json)
@@ -141,7 +172,7 @@ def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protoco
     if not isinstance(protocol_revision, (str, int)) or not str(protocol_revision).strip():
         raise ValueError("protocol_revision must be a non-empty string or integer")
 
-    rows = read_and_validate_csv(input_csv)
+    rows = read_and_validate_csv(input_csv, expected_signals, run_id.strip())
     for row_number, row in enumerate(rows, start=2):
         if row.get("run_id") != run_id.strip():
             raise ValueError(f"row {row_number} run_id does not match the requested run_id")
@@ -159,6 +190,7 @@ def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protoco
         "locked_at_utc_local_clock": locked_at,
         "timestamp_proof": None,
         "mapping_revealed": False,
+        "signal_schedule_verified": expected_signals is not None,
         "note": "Local lock receipt only; create and verify an OpenTimestamps proof for the exact predictions file before revealing the mapping.",
     }
     receipt_bytes = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode("utf-8")
@@ -179,9 +211,19 @@ def main():
     parser.add_argument("--receipt", required=True, help="new private lock receipt JSON")
     parser.add_argument("--run-id", required=True, help="unique pilot run identifier")
     parser.add_argument("--protocol-revision", default="3")
+    parser.add_argument(
+        "--expected-signals", required=True,
+        help="private sender-side JSON manifest with run_id and exact trial_id/token pairs",
+    )
     args = parser.parse_args()
+    try:
+        with open(args.expected_signals, "r", encoding="utf-8") as handle:
+            expected_signals = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Unable to read expected-signal manifest: {exc}") from exc
     receipt, predictions_path, receipt_path = create_prediction_lock(
-        args.input, args.output, args.receipt, args.run_id, args.protocol_revision
+        args.input, args.output, args.receipt, args.run_id,
+        args.protocol_revision, expected_signals,
     )
     print(f"Canonical prediction file created: {predictions_path}")
     print(f"Private lock receipt created: {receipt_path}")
