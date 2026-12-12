@@ -112,6 +112,12 @@ class TestThreeAgentReviewPreparation(unittest.TestCase):
         source = (ROOT / "scripts" / "three_agent_review.py").read_text(encoding="utf-8")
         self.assertIn('os.environ.get("NEURALEX_ENABLE_GROK_REVIEW", "").lower() == "true"', source)
 
+    def test_github_actions_workflow_cannot_call_paid_grok_api(self):
+        workflow = (ROOT / ".github" / "workflows" / "three-agent-review.yml").read_text(encoding="utf-8")
+        self.assertNotIn("XAI_API_KEY", workflow)
+        self.assertNotIn("enable_grok", workflow)
+        self.assertIn("gemini-3.8-flash", (ROOT / "scripts" / "three_agent_review.py").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
