@@ -58,12 +58,13 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Two algorithmically distinct baseline decoders, each in a separate unprivileged process and Linux network namespace; separate prediction locks verified before comparison.
 - Resource limits for CPU, address space, process count, file size, open files, and core dumps; receiver-private TMPDIR.
 - Private-file access probe, no-training and shuffled-label controls, cross-seed decoder agreement, tamper detection, and write-once prediction locks.
+- PR #15 adds exact test-ID validation, private sender-side expected-signal manifests, and raw token-pair matching before prediction locking.
 - CI integration test added; final pass/fail status must be taken from the current GitHub Actions run.
 
 ## Currently tracked work — do not duplicate
 - Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, isolation threat model, and dual-decoder offline NX-AI-01 harness with OS-level UID/network isolation and resource limits.
 - Draft PR #14: offline NX-BLIND-01 synthetic end-to-end rehearsal. Its synthetic oracle knows the mapping and validates plumbing only; it is not an AI receiver.
-- Draft PR #15: hardens NX-BLIND-01 prediction locks with exact test trial IDs, header allowlisting, and private output-directory checks.
+- Draft PR #15: hardens NX-BLIND-01 prediction locks with exact test trial IDs, header allowlisting, private output-directory checks, and sender-schedule token-pair verification.
 - Issue #7: Grok independent adversarial review request. It remains an external review request, not evidence of a completed review.
 - Issue #8: Gemini independent technical/statistical verification request. A previous response was incomplete; do not count it as a completed review or trigger another API call without separate approval.
 - Draft PR #6: three-agent coordination charter. Review its scope before proposing overlapping governance documentation.
