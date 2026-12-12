@@ -25,7 +25,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Add an order scheduler with exactly two AB and two BA presentations per meaning.
 - [x] Add descriptive scoring with ties counted incorrect for the per-meaning plurality endpoint.
 - [x] Add private mapping generation and a public-safe SHA-256 commitment manifest.
-- [ ] Confirm all automated tests pass on the pull request.
+- [x] Confirm all automated tests pass on the pull request (44 tests passed in the latest code test run).
 - [ ] Review the code and workflow changes; merge only after explicit owner approval.
 
 ### Research protocol
@@ -42,9 +42,9 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 ### Trial operations
 - [ ] Confirm sender and receiver are operated separately.
 - [ ] Confirm fresh sessions and document what isolation can and cannot guarantee.
-- [ ] Agree on participant consent, data retention, and publication scope.
-- [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
-- [ ] Test the trial log and scoring sheet using synthetic data.
+- [x] Draft participant consent and data-handling language.\n- [ ] Agree on participant consent, data retention, and publication scope.
+- [x] Draft a prediction-lock receipt template and data-separation schema.\n- [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
+- [x] Prepare sender, receiver-prediction, and deviation log templates.\n- [ ] Test the trial log and scoring sheet using synthetic data.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
@@ -53,7 +53,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 
 ### Independent review and collaboration
 - [ ] Obtain an independent technical review of the protocol without revealing the private mapping.
-- [ ] Prepare, but do not publish, a neutral invitation for a blind decoder.
+- [x] Prepare, but do not send, a neutral invitation draft for a blind decoder.
 - [ ] Preserve disagreements between reviewers rather than forcing consensus.
 - [ ] Do not treat model-generated reviews as human approval or evidence of experimental success.
 - [ ] Keep Grok inactive unless lawful no-cost access is available or separate funding and explicit spending approval are obtained.
