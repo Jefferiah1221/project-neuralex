@@ -52,7 +52,11 @@ different whitespace but identical data will produce the same digest.
 Two files with identical whitespace but different data will produce
 different digests.
 
-## Non-finite values\n\nNon-standard JSON values such as `NaN` and infinity are prohibited with `allow_nan=False`. A mapping containing such a value is rejected rather than committed.\n\n## One-Byte Negative Control
+## Non-finite values
+
+Non-standard JSON values such as `NaN` and infinity are prohibited with `allow_nan=False`. A mapping containing such a value is rejected rather than committed.
+
+## One-Byte Negative Control
 
 As a negative control, the tool demonstrates that flipping a single bit
 in the canonical bytes changes the digest:
