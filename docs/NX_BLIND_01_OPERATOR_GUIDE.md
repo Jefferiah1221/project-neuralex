@@ -40,6 +40,8 @@ Use one seed for split selection and another for order scheduling. Freeze and ti
 Generate the split and the two phase schedules:
 
 ```bash
+mkdir -p /secure/local/path
+chmod 700 /secure/local/path
 umask 077
 python tools/nx_blind_01.py --split-seed "PUBLIC_SPLIT_SEED" --order-seed "PUBLIC_ORDER_SEED" > /secure/local/path/sender-schedule.json
 chmod 600 /secure/local/path/sender-schedule.json
