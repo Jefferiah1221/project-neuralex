@@ -37,6 +37,17 @@ class TestSplitConstruction(unittest.TestCase):
         with self.assertRaises(ValueError):
             nx.select_split("")
 
+    def test_phase_schedules_cover_split_without_overlap(self):
+        result = nx.create_phase_schedules("split-seed", "order-seed")
+        training = result["training_schedule"]
+        test = result["test_schedule"]
+        self.assertEqual(len(training), 32)
+        self.assertEqual(len(test), 32)
+        training_ids = {item["meaning_index"] for item in training}
+        test_ids = {item["meaning_index"] for item in test}
+        self.assertEqual(training_ids & test_ids, set())
+        self.assertEqual(training_ids | test_ids, set(range(16)))
+
 
 class TestOrderSchedule(unittest.TestCase):
     def test_each_meaning_has_two_of_each_order(self):
