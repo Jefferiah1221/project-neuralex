@@ -36,5 +36,6 @@ A positive result would show only generalization of an assigned convention under
 - NX-003 audit
 - Trial log and scoring templates
 - Operator guide and timestamping plan
+- Split, mapping, scoring, and prediction-lock utilities with offline tests
 
 Please return a written review with major concerns, minor concerns, and a go / revise / stop recommendation. Do not request private prompts, hidden reasoning, credentials, or confidential information.
