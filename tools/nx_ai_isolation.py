@@ -1,13 +1,11 @@
-"""Linux isolation wrapper for the offline NX-AI-01 receiver."""
+"""Docker-backed NX-AI-01 receiver isolation with a read-only root filesystem."""
 from __future__ import annotations
 
-import grp
 import json
 import os
 import pwd
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -15,134 +13,156 @@ from typing import Any
 from nx_ai_lab import _write_json, validate_predictions, validate_receiver_packet
 
 
+def _chown(path: Path, uid: int, gid: int) -> None:
+    if os.geteuid() == 0:
+        os.chown(path, uid, gid)
+        return
+    sudo = shutil.which("sudo")
+    if not sudo:
+        raise RuntimeError("sudo is required to transfer receiver output ownership")
+    result = subprocess.run(
+        [sudo, "-n", "chown", f"{uid}:{gid}", str(path)],
+        capture_output=True, text=True, timeout=5,
+    )
+    if result.returncode:
+        raise RuntimeError("could not change receiver workspace ownership")
+
+
 def run_isolated_receiver(
     packet: dict[str, Any], probe_private_path: str | None = None,
     algorithm: str = "rule",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Run the receiver as nobody inside a fresh network namespace; fail closed."""
+    """Run fixed receiver code in a networkless, read-only-root container; fail closed."""
     validate_receiver_packet(packet)
     if algorithm not in {"rule", "intersection"}:
         raise ValueError("unknown receiver algorithm")
-    if sys.platform != "linux":
-        raise RuntimeError("NX-AI-01 requires Linux isolation; refusing unsafe fallback")
-    sudo, unshare, setpriv, env_cmd, prlimit = (
-        shutil.which("sudo"), shutil.which("unshare"),
-        shutil.which("setpriv"), shutil.which("env"), shutil.which("prlimit"),
+
+    docker = shutil.which("docker")
+    if not docker:
+        raise RuntimeError("Docker CLI is required; refusing an unsafe process-only fallback")
+    image = os.environ.get("NEURALEX_RECEIVER_IMAGE", "neuralex-nx-ai-receiver:local")
+    image_check = subprocess.run(
+        [docker, "image", "inspect", image],
+        capture_output=True, text=True, timeout=10,
     )
-    if not all((sudo, unshare, setpriv, env_cmd, prlimit)):
-        raise RuntimeError("required isolation tools missing: sudo, unshare, setpriv, env, prlimit")
-    check = subprocess.run([sudo, "-n", "true"], capture_output=True, text=True, timeout=5)
-    if check.returncode:
-        raise RuntimeError("passwordless sudo is required for receiver isolation")
+    if image_check.returncode:
+        raise RuntimeError(
+            f"receiver image {image!r} is unavailable; build it with "
+            "'docker build -f tools/Dockerfile.nx-ai-receiver -t neuralex-nx-ai-receiver:local .'"
+        )
 
     nobody = pwd.getpwnam("nobody")
-    try:
-        nobody_gid = grp.getgrnam("nogroup").gr_gid
-    except KeyError:
-        nobody_gid = nobody.pw_gid
+    sandbox = Path(tempfile.mkdtemp(prefix="nx-ai-container-"))
+    os.chmod(sandbox, 0o700)
+    input_dir = sandbox / "input"
+    output_dir = sandbox / "output"
+    input_dir.mkdir(mode=0o700)
+    output_dir.mkdir(mode=0o700)
+    packet_path = input_dir / "receiver-packet.json"
+    output_path = output_dir / "predictions.json"
 
-    sandbox = Path(tempfile.mkdtemp(prefix="nx-ai-receiver-"))
-    os.chmod(sandbox, 0o711)
-    receiver_dir = sandbox / "receiver"
-    receiver_dir.mkdir(mode=0o700)
-    packet_path = receiver_dir / "receiver-packet.json"
-    output_path = receiver_dir / "predictions.json"
     try:
-        # Copy only the worker and baseline module into the receiver's private
-        # directory. The unprivileged process does not need access to the checkout.
-        worker = receiver_dir / "nx_ai_receiver_worker.py"
-        lab_module = receiver_dir / "nx_ai_lab.py"
-        shutil.copyfile(Path(__file__).with_name("nx_ai_receiver_worker.py"), worker)
-        shutil.copyfile(Path(__file__).with_name("nx_ai_lab.py"), lab_module)
         _write_json(packet_path, packet, private=False)
-        for read_only_file in (worker, lab_module, packet_path):
-            os.chmod(read_only_file, 0o444)
-        chown = subprocess.run(
-            [sudo, "-n", "chown", "-R", f"{nobody.pw_uid}:{nobody_gid}", str(receiver_dir)],
-            capture_output=True, text=True, timeout=5,
-        )
-        if chown.returncode:
-            raise RuntimeError("could not assign receiver-only files to nobody")
+        os.chmod(packet_path, 0o444)
+        os.chmod(input_dir, 0o555)
+        _chown(output_dir, nobody.pw_uid, nobody.pw_gid)
+        os.chmod(output_dir, 0o700)
+
         command = [
-            sudo, "-n", prlimit,
-            "--cpu=10", "--as=1073741824", "--nproc=16",
-            "--fsize=1048576", "--nofile=64", "--core=0", "--",
-            unshare, "--net", "--",
-            setpriv, f"--reuid={nobody.pw_uid}", f"--regid={nobody_gid}",
-            "--clear-groups", "--",
-            env_cmd, "-i", "PATH=/usr/bin:/bin", f"HOME={receiver_dir}",
-            f"TMPDIR={receiver_dir}",
-            sys.executable, "-I", "-S", str(worker), str(packet_path), str(output_path), algorithm,
+            docker, "run", "--rm",
+            "--network", "none",
+            "--read-only",
+            "--user", f"{nobody.pw_uid}:{nobody.pw_gid}",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--pids-limit=16",
+            "--memory=536870912",
+            "--cpus=1",
+            "--ulimit", "fsize=1048576:1048576",
+            "--ulimit", "nofile=64:64",
+            "--ulimit", "core=0:0",
+            "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+            "--mount", f"type=bind,source={input_dir},target=/input,readonly",
+            "--mount", f"type=bind,source={output_dir},target=/output,rw",
+            "--workdir", "/opt/nx",
+            "--env", "HOME=/tmp",
+            "--env", "TMPDIR=/tmp",
+            "--log-driver=none",
+            image,
+            "/input/receiver-packet.json",
+            "/output/predictions.json",
+            algorithm,
         ]
         if probe_private_path is not None:
             command.extend(["--probe-private-path", str(probe_private_path)])
         completed = subprocess.run(
             command, cwd=sandbox, env={"PATH": "/usr/bin:/bin"},
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=45,
         )
         if completed.returncode:
             detail = (completed.stderr or completed.stdout or "no diagnostic")[-1200:]
-            raise RuntimeError(f"isolated receiver failed closed: {detail}")
+            raise RuntimeError(f"isolated container receiver failed closed: {detail}")
 
-        restore = subprocess.run(
-            [sudo, "-n", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(sandbox)],
-            capture_output=True, text=True, timeout=5,
-        )
-        if restore.returncode:
-            raise RuntimeError("could not reclaim receiver output")
-        os.chmod(receiver_dir, 0o700)
+        # The container's only writable host mount is output_dir. Reclaim it before reading.
+        _chown(output_dir, os.getuid(), os.getgid())
+        os.chmod(output_dir, 0o700)
         if not output_path.is_file() or output_path.is_symlink():
-            raise RuntimeError("receiver did not create a regular output file")
+            raise RuntimeError("container receiver did not create a regular output file")
         if output_path.stat().st_size > 1_000_000:
-            raise RuntimeError("receiver output exceeds the 1 MB limit")
+            raise RuntimeError("container receiver output exceeds the 1 MB limit")
         result = json.loads(output_path.read_text(encoding="utf-8"))
         required = {"predictions", "receiver_uid", "receiver_gid", "private_probe_readable", "decoder_name"}
         if not isinstance(result, dict) or set(result) != required:
-            raise RuntimeError("receiver output contains unexpected fields")
+            raise RuntimeError("container receiver output contains unexpected fields")
         if result["decoder_name"] != algorithm:
-            raise RuntimeError("receiver reported an unexpected decoder identity")
+            raise RuntimeError("container receiver reported an unexpected decoder identity")
+        if result["receiver_uid"] != nobody.pw_uid or result["receiver_gid"] != nobody.pw_gid:
+            raise RuntimeError("container receiver did not run as the expected unprivileged identity")
+        if probe_private_path is not None and result["private_probe_readable"] is not False:
+            raise RuntimeError("container receiver could read a sender-private sentinel")
         predictions = result["predictions"]
         try:
             validate_predictions(predictions, packet)
         except (TypeError, ValueError, KeyError) as exc:
-            raise RuntimeError(f"receiver prediction contract failed: {exc}") from exc
-        if result["receiver_uid"] != nobody.pw_uid:
-            raise RuntimeError("receiver did not run as the expected unprivileged UID")
-        if probe_private_path is not None and result["private_probe_readable"] is not False:
-            raise RuntimeError("receiver could read a sender-private sentinel")
+            raise RuntimeError(f"container receiver prediction contract failed: {exc}") from exc
+
         metadata = {
-            "isolation": "Linux network namespace + unprivileged UID",
+            "isolation": "Docker container with network disabled and read-only root filesystem",
             "decoder": algorithm,
             "receiver_uid": result["receiver_uid"],
             "receiver_gid": result["receiver_gid"],
-            "network_namespace": "created with unshare --net",
+            "network": "none",
+            "filesystem": {
+                "root": "read-only",
+                "input": "separate read-only bind mount",
+                "output": "separate writable bind mount",
+                "temporary": "private 16 MB noexec/nosuid/nodev tmpfs",
+            },
             "resource_limits": {
-                "cpu_seconds": 10,
-                "address_space_bytes": 1073741824,
-                "processes_per_uid": 16,
+                "memory_bytes": 536870912,
+                "cpu_cores": 1,
+                "processes": 16,
                 "file_size_bytes": 1048576,
                 "open_files": 64,
                 "core_dumps": 0,
             },
-            "temporary_directory": "receiver workspace (TMPDIR)",
+            "capabilities": "all dropped; no-new-privileges",
             "private_path_probe": (
                 "blocked" if probe_private_path is not None and result["private_probe_readable"] is False
                 else "not requested"
             ),
             "limitations": [
-                "Not a full container or mount namespace.",
-                "Other world-readable host files and repository source remain readable.",
-                "Requires correctly configured Linux sudo, unshare, setpriv, and prlimit.",
+                "Container isolation shares the host kernel and Docker daemon; it is not a virtual machine.",
+                "The host and Docker daemon remain trusted components.",
+                "The image build base tag must be recorded and reviewed for reproducibility.",
+                "This harness is intended for fixed synthetic code, not arbitrary hostile workloads.",
             ],
         }
         return predictions, metadata
     finally:
-        subprocess.run(
-            [sudo, "-n", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(sandbox)],
-            capture_output=True, text=True, timeout=5,
-        )
         try:
-            os.chmod(receiver_dir, 0o700)
-        except OSError:
+            _chown(output_dir, os.getuid(), os.getgid())
+            os.chmod(output_dir, 0o700)
+        except (OSError, RuntimeError):
             pass
         shutil.rmtree(sandbox, ignore_errors=True)
