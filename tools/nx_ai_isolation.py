@@ -62,6 +62,7 @@ def run_isolated_receiver(
             "--security-opt=no-new-privileges",
             "--pids-limit=16",
             "--memory=536870912",
+            "--shm-size=16m",
             "--cpus=1",
             "--ulimit", "fsize=1048576:1048576",
             "--ulimit", "nofile=64:64",
