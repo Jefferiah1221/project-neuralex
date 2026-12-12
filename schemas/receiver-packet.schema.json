@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neuralex.example/schemas/receiver-packet.schema.json",
+  "title": "NEURALEX Blind Receiver Packet",
+  "description": "Allowlisted input contract for a blind AI receiver. The packet contains task instructions, labeled training examples, and unlabeled held-out signals only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "protocol_version", "task", "training_examples", "held_out_signals"],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 1 },
+    "protocol_version": { "type": "string", "minLength": 1 },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "output_contract"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "candidate_space": { "type": ["array", "null"], "items": {} },
+        "output_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prediction_field", "confidence_scale"],
+          "properties": {
+            "prediction_field": { "type": "string" },
+            "confidence_scale": { "type": "string" }
+          }
+        }
+      }
+    },
+    "training_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trial_id", "signal", "label"],
+        "properties": {
+          "trial_id": { "type": "string" },
+          "signal": {},
+          "label": {}
+        }
+      }
+    },
+    "held_out_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trial_id", "signal"],
+        "properties": {
+          "trial_id": { "type": "string" },
+          "signal": {}
+        }
+      }
+    }
+  }
+}
