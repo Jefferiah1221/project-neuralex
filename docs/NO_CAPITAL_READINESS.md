@@ -25,6 +25,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Add an order scheduler with exactly two AB and two BA presentations per meaning.
 - [x] Add descriptive scoring with ties counted incorrect for the per-meaning plurality endpoint.
 - [x] Add private mapping generation and a public-safe SHA-256 commitment manifest.
+- [x] Add offline prediction-lock validation for 32-row receiver CSVs and private canonical lock receipts.
 - [x] Confirm all automated tests pass on the pull request (44 tests passed in the latest code test run).
 - [ ] Review the code and workflow changes; merge only after explicit owner approval.
 
@@ -51,11 +52,13 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [ ] Test the OpenTimestamps workflow on a non-sensitive synthetic file and verify the completed proof.
 - [x] Prepare sender, receiver-prediction, and deviation log templates.
 - [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).
-- [ ] Test the CSV trial log and prediction-lock timestamp procedure using synthetic data.
+- [x] Unit-test the receiver prediction CSV and lock receipt with synthetic data.
+- [ ] Dry-run the sender log, receiver log, scoring worksheet, and timestamp proof as one complete synthetic packet.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
-- [ ] Establish a stop rule for leakage, consent, safety, platform, and data-integrity failures.
+- [x] Draft stop conditions for leakage, consent, safety, platform, and data-integrity failures.
+- [ ] Approve the final stop rule with the independent reviewer and participant.
 - [ ] Create and verify OpenTimestamps proofs for the frozen protocol, private mapping, and locked predictions when a real trial is approved.
 - [ ] Choose an appropriate public registry and submit the final protocol before collection, if feasible.
 
