@@ -66,7 +66,7 @@ def run_isolated_receiver(
         if probe_private_path is not None:
             command.extend(["--probe-private-path", str(probe_private_path)])
         completed = subprocess.run(
-            command, cwd=receiver_dir, env={"PATH": "/usr/bin:/bin"},
+            command, cwd=sandbox, env={"PATH": "/usr/bin:/bin"},
             capture_output=True, text=True, timeout=30,
         )
         if completed.returncode:
