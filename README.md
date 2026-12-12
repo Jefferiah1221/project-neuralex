@@ -12,10 +12,10 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
 - [Research protocol](docs/PROTOCOL.md)
-- [Research status and limitations](docs/STATUS.md)
+- [Research status and limitations](docs/STATUS.md)\n- [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
 - [Provisional dictionary](docs/DICTIONARY.md)
 - [Experiment data schema](docs/DATA_SCHEMA.md)
-- [Commitment verification tool](docs/COMMITMENT_TOOL.md)
+- [Commitment verification tool](docs/COMMITMENT_TOOL.md)\n- [NX-BLIND-01 split/scoring utilities](tools/nx_blind_01.py)\n- [Private mapping generator](tools/generate_nx_blind_mapping.py)
 - [Contributing](CONTRIBUTING.md)
 
 ## Research branches
