@@ -38,10 +38,10 @@ This schema is for templates only. No trial data have been collected.
 ## Prediction lock
 
 1. Export the receiver prediction file exactly as submitted.
-2. Serialize the complete prediction object as canonical UTF-8 JSON using sorted keys, compact separators, Unicode preserved, and non-finite values prohibited.
+2. Use `tools/lock_predictions.py` to validate the 32-row receiver CSV and serialize the complete prediction object as canonical UTF-8 JSON using sorted keys, compact separators, Unicode preserved, and non-finite values prohibited.
 3. Compute SHA-256 over those exact bytes with `tools/commitment.py`.
 4. Record the digest, canonical byte length, UTC lock time, and an independent timestamp receipt in `NX_BLIND_01_PREDICTION_LOCK_TEMPLATE.json`.
-5. Preserve the original file unchanged and reveal no mapping until the lock receipt exists.
+5. Preserve the original CSV, canonical JSON file, and receipt unchanged and reveal no mapping until the OpenTimestamps proof is independently verifiable.
 
 A local clock timestamp alone is not an independent timestamp receipt. The final protocol must specify the public or trusted timestamp mechanism before collection. A Git commit or public hash post may be suitable only after the project owner approves publication.
 
