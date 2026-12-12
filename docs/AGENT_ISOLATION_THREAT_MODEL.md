@@ -62,23 +62,25 @@ Use an explicit schema and reject unexpected top-level or nested fields. See `sc
 ## Verification checklist
 
 - [x] Synthetic NX-AI-01 receivers use separate OS processes and unprivileged UID.
-- [ ] Receiver packet is constructed from an allowlist, not by copying a sender object and deleting selected fields.
-- [ ] No mapping or answer-key value appears in receiver inputs, prompts, filenames, environment, or logs.
-- [x] Synthetic receiver workspace excludes sender-private artifacts; a private-file sentinel test checks access denial.
+- [x] Receiver packet is constructed from an explicit allowlist and validated against the runtime contract and JSON Schema.
+- [x] Sender mapping and answer-key files are not mounted into the receiver container; the container receives only a read-only packet mount and separate output mount.
+- [x] A private-file sentinel test verifies that a sender-side host path is not readable inside the receiver container.
 - [ ] Model/provider/version and prompt/configuration hashes are recorded without storing credentials.
 - [x] Synthetic receiver predictions are contract-validated and separately locked before reveal.
-- [ ] Lock receipt and prediction bytes are independently verified.
-- [ ] A no-training control and a shuffled-label control are planned.
-- [ ] Cross-family replication is considered and shared-prior limitations are reported.
-- [ ] Public artifacts are reviewed for secrets, private mappings, and personal data.
+- [x] Both prediction locks are verified before decoder comparison and answer-key reveal.
+- [x] No-training and shuffled-label controls are implemented and tested.
+- [x] Cross-family replication and shared-prior limitations are included in the live-study draft.
+- [x] Public project artifacts are reviewed for accidental private mappings and credentials; no live secrets are stored in the repository.
 
 ## Limitations
 
 ### Current NX-AI-01 synthetic boundary
 
-The offline baseline uses a separate process under the unprivileged `nobody` UID, a fresh Linux network namespace, a minimal environment, a receiver-owned temporary directory, read-only receiver input/runtime files, and process resource limits. The sender mapping and answer key remain in a separate caller-owned mode-0700 directory. Tests probe private-file access and validate the receiver output contract.
+The offline baseline runs each decoder in a separate Docker container as the unprivileged `nobody` UID/GID. The container has `--network none`, a read-only root filesystem, all capabilities dropped, no-new-privileges, bounded memory/CPU/process count, file-size and open-file limits, and a small private temporary tmpfs. Its only host mounts are a read-only input directory containing the receiver packet and a separate writable prediction-output directory. Sender mapping and answer key are never mounted. The resulting container image ID is recorded in run metadata.
 
-This is not a complete container or hostile-code sandbox. There is no mount namespace, chroot, filesystem remount confinement, or cgroup quota. Other world-readable host files remain readable, and the unprivileged worker can write to other paths permitted to `nobody`. The worker is fixed trusted repository code. These protections must not be presented as safe for arbitrary untrusted receiver code or live hosted-model adapters.
+This is stronger than a same-process or process-only boundary, but it is not a virtual machine or a guarantee against host-kernel or container-runtime vulnerabilities. The Docker daemon and host administrator remain trusted. Disk I/O throughput is not separately throttled, and the base image tag is not yet pinned by digest. The worker remains fixed, reviewed synthetic code; do not run arbitrary hostile receiver code or live hosted-model adapters in this harness.
+
+A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger production use, pin and audit the base image digest, add storage I/O quotas, review daemon configuration and seccomp policy, and independently assess the container boundary. Document the exact boundary and image ID used in every run.
 
 A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger isolation, use restricted mounts or a container, a private writable output mount, cgroup resource limits, minimal environment variables, network disabled by default, and a narrowly defined input/output channel. Document the actual boundary used in every run.
 
