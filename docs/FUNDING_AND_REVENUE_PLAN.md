@@ -17,9 +17,9 @@ These assets support **reproducibility, evaluation, and audit services** now. Th
 
 ## 1. Revenue from work already completed
 
-### A. Agent communication and reliability audit
+### A. Multi-agent workflow evaluation-design assessment
 
-**Best first offer.** For teams building multi-agent workflows that need to know whether information survives handoffs, whether agents use stable conventions, and whether apparent coordination is genuine or simply copied instructions.
+**Best first offer.** For teams building multi-agent workflows that need an independent plan to test whether information survives handoffs, whether agents use stable conventions, and whether apparent coordination is genuine or simply copied instructions. The current paid offer is a design/readiness review, not a live experiment.
 
 Proposed deliverables:
 - A short intake and threat-model review.
@@ -28,7 +28,7 @@ Proposed deliverables:
 - Confound/leakage checks, reproducibility notes, and a concise findings report.
 - One follow-up revision/Q&A round.
 
-Suggested initial price experiment: **$150 founding-partner pilot** for one use case and tightly bounded scope. This matches the existing draft offer. Do not promise a positive result, universal decoding, or a specific accuracy.
+Suggested initial price experiment: **$150 founding-partner pilot** for one use case and tightly bounded scope. The current offer reviews a client-described workflow and authorized redacted/synthetic material, then delivers an evaluation plan and report. It does not run client APIs or live models. See `docs/PILOT_OFFER.md` and `docs/PILOT_REPORT_TEMPLATE.md`. Do not promise a positive result, universal decoding, or a specific accuracy.
 
 ### B. Blind-evaluation and benchmark setup
 
