@@ -1,4 +1,6 @@
 """Offline tests for NX-BLIND-01 split construction, order balance, and scoring."""
+import hashlib
+import math
 import pathlib
 import sys
 import unittest
@@ -12,6 +14,12 @@ class TestSplitConstruction(unittest.TestCase):
         splits = nx.enumerate_valid_splits()
         self.assertEqual(len(splits), 72)
         self.assertEqual(splits, tuple(sorted(splits)))
+
+    def test_count_matches_independent_hamiltonian_cycle_formula(self):
+        # Number of undirected Hamiltonian cycles in K(4,4): (4! * 4!) / (2 * 4).
+        expected_cycles = (math.factorial(4) * math.factorial(4)) // 8
+        self.assertEqual(expected_cycles, 72)
+        self.assertEqual(len(nx.enumerate_valid_splits()), expected_cycles)
 
     def test_every_qualifying_split_has_valid_training_and_holdout(self):
         for split in nx.enumerate_valid_splits():
@@ -32,6 +40,14 @@ class TestSplitConstruction(unittest.TestCase):
         self.assertEqual(len(first["training_meanings"]), 8)
         self.assertEqual(len(first["held_out_meanings"]), 8)
         self.assertFalse(set(first["training_meanings"]) & set(first["held_out_meanings"]))
+
+    def test_selection_matches_independent_sha256_index_calculation(self):
+        seed = "public-test-seed"
+        digest = hashlib.sha256(f"NX-BLIND-01|split|{seed}".encode("utf-8")).digest()
+        expected_index = int.from_bytes(digest, "big") % 72
+        selected = nx.select_split(seed)
+        self.assertEqual(selected["selection_index_zero_based"], expected_index)
+        self.assertEqual(selected["training_indices"], nx.enumerate_valid_splits()[expected_index])
 
     def test_empty_seed_is_rejected(self):
         with self.assertRaises(ValueError):
