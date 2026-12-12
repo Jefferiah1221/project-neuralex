@@ -102,6 +102,59 @@ class TestGrokExtraction(unittest.TestCase):
             review.validate_completion("Grok", metadata)
 
 
+class TestMainPublicationGate(unittest.TestCase):
+    def test_incomplete_gemini_response_is_saved_but_not_posted(self):
+        raw = {
+            "candidates": [{
+                "finishReason": "MAX_TOKENS",
+                "content": {"parts": [{"text": VALID_REVIEW}]},
+            }],
+            "usageMetadata": {"totalTokenCount": 4500},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(review, "ARTIFACT_DIR", pathlib.Path(directory)), \
+                 mock.patch.object(review, "protocol_context", return_value="synthetic context"), \
+                 mock.patch.object(review, "call_gemini", return_value=(raw, "mock-model")), \
+                 mock.patch.object(review, "post_issue_comment") as post:
+                with self.assertRaisesRegex(RuntimeError, "response withheld"):
+                    review.main()
+                post.assert_not_called()
+            saved = json.loads((pathlib.Path(directory) / "gemini-response.json").read_text())
+            self.assertEqual(saved["diagnostics"]["finish_reason"], "MAX_TOKENS")
+            self.assertEqual(saved["raw_response"], raw)
+
+    def test_complete_gemini_response_is_posted_after_validation(self):
+        raw = {
+            "candidates": [{
+                "finishReason": "STOP",
+                "content": {"parts": [{"text": VALID_REVIEW}]},
+            }]
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(review, "ARTIFACT_DIR", pathlib.Path(directory)), \
+                 mock.patch.object(review, "protocol_context", return_value="synthetic context"), \
+                 mock.patch.object(review, "call_gemini", return_value=(raw, "mock-model")), \
+                 mock.patch.object(review, "post_issue_comment") as post:
+                review.main()
+                post.assert_called_once()
+                self.assertIn("Automated independent review", post.call_args.args[1])
+
+    def test_grok_is_not_added_without_key(self):
+        with mock.patch.dict("os.environ", {"XAI_API_KEY": ""}, clear=False), \
+             mock.patch.object(review, "protocol_context", return_value="synthetic context"), \
+             mock.patch.object(review, "call_gemini", return_value=({
+                 "candidates": [{
+                     "finishReason": "STOP",
+                     "content": {"parts": [{"text": VALID_REVIEW}]},
+                 }]
+             }, "mock-model")), \
+             mock.patch.object(review, "post_issue_comment") as post, \
+             tempfile.TemporaryDirectory() as directory, \
+             mock.patch.object(review, "ARTIFACT_DIR", pathlib.Path(directory)):
+            review.main()
+            self.assertEqual(post.call_count, 1)
+
+
 class TestAuditArtifact(unittest.TestCase):
     def test_saves_raw_response_and_validation_diagnostics(self):
         with tempfile.TemporaryDirectory() as directory:
