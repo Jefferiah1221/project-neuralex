@@ -11,14 +11,13 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 
 ## Priority queue
 
-### P0 — Upgrade receiver filesystem confinement
-**Task:** Strengthen the current Linux UID + network-namespace isolation to a restricted container or mount namespace.
-- Keep sender mapping and answer key in a separate mode-0700 directory not mounted into the receiver.
-- Expose receiver input read-only and a dedicated output location.
-- Add cgroup CPU, memory, process-count, and I/O limits.
-- Prevent writes to shared temporary locations and other host paths.
-- Add adversarial tests for environment leakage, path traversal, symlinks, oversized output, and altered prediction files.
-- Keep fail-closed behavior if required OS isolation cannot be established.
+### P0 — Independent container-security review and final confinement hardening
+**Task:** Review the new Docker boundary before any untrusted receiver code or live model adapter.
+- Implemented: read-only container root, `--network none`, unprivileged UID/GID, dropped capabilities, no-new-privileges, separate read-only input and writable output mounts, private tmpfs, and CPU/memory/process/file-size/open-file limits.
+- Sender mapping and answer key are not mounted into the receiver.
+- Record the container image ID in every run.
+- Remaining: pin and audit the base image digest, add storage I/O quotas, review Docker daemon/seccomp configuration, and obtain independent security review.
+- Keep fail-closed behavior if Docker or the expected image is unavailable; do not add a weaker fallback.
 
 ### P1 — Full JSON Schema validation
 **Status: Complete in PR #13**
