@@ -1,2 +1,2 @@
-# Development/test dependency for validating the published JSON Schema contracts.
-jsonschema==4.25.1
+# Development/test dependencies for JSON Schema validation, including RFC 3339 format checks.
+jsonschema[format]==4.25.1
