@@ -1,6 +1,6 @@
 """Tests for the NEURALEX JSON commitment utility."""
 import hashlib
-import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -66,8 +66,27 @@ class TestCommandLine(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "mapping.json"
             path.write_text('{"b":2,"a":1}', encoding="utf-8")
-            canonical = b'{"a":1,"b":2}'
-            self.assertEqual(commitment.compute_sha256(canonical), hashlib.sha256(canonical).hexdigest())
+            expected = hashlib.sha256(b'{"a":1,"b":2}').hexdigest()
+            result = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "tools" / "commitment.py"), str(path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(expected, result.stdout)
+            self.assertIn("Canonical byte length : 13", result.stdout)
+            self.assertIn("Digests differ        : True", result.stdout)
+
+    def test_missing_argument_returns_usage_error(self):
+        result = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "tools" / "commitment.py")],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Usage:", result.stderr)
 
 
 if __name__ == "__main__":
