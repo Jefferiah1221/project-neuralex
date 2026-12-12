@@ -13,15 +13,6 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 
 ### P0 — Upgrade receiver filesystem confinement
 **Task:** Strengthen the current Linux UID + network-namespace isolation to a restricted container or mount namespace.
-- Keep the sender mapping and answer key in a separate mode-0700 directory not mounted into the receiver.
-- Make receiver input read-only and expose only a dedicated output location.
-- Add bounded CPU, memory, process-count, and file-size limits.
-- Prevent writes to shared temporary locations and other host paths.
-- Add adversarial tests for environment leakage, path traversal, symlinks, unexpected packet fields, oversized output, and altered prediction files.
-- Keep the fail-closed behavior when the required OS isolation cannot be established.
-
-### P0 — Upgrade receiver filesystem confinement
-**Task:** Strengthen the current Linux UID + network-namespace isolation to a restricted container or mount namespace.
 - Keep sender mapping and answer key in a separate mode-0700 directory not mounted into the receiver.
 - Expose receiver input read-only and a dedicated output location.
 - Add cgroup CPU, memory, process-count, and I/O limits.
@@ -34,11 +25,6 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Reject unknown fields, malformed nested objects, invalid hashes, and invalid date-time fields.
 - Keep CI offline and deterministic; use a vetted validator only if dependency policy allows.
 
-### P1 — Validate Rosetta records automatically
-**Task:** Add offline tests for the Rosetta JSON Schema and synthetic example.
-- Validate required fields, enumerations, types, confidence ranges, hashes, and date-time fields.
-- Reject unknown fields and malformed records.
-- Use a vetted schema validator only if dependency policy allows; otherwise document the standard-library structural validation.
 
 ### P1 — Draft NX-AI-01 preregistration-ready protocol
 **Task:** Define the future live AI-agent experiment without launching it.
@@ -73,7 +59,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - CI integration test added; final pass/fail status must be taken from the current GitHub Actions run.
 
 ## Currently tracked work — do not duplicate
-- Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, isolation threat model, and initial offline NX-AI-01 harness.
+- Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, isolation threat model, and dual-decoder offline NX-AI-01 harness with OS-level UID/network isolation and resource limits.
 - Draft PR #14: offline NX-BLIND-01 synthetic end-to-end rehearsal. Its synthetic oracle knows the mapping and validates plumbing only; it is not an AI receiver.
 - Issue #7: Grok independent adversarial review request. It remains an external review request, not evidence of a completed review.
 - Issue #8: Gemini independent technical/statistical verification request. A previous response was incomplete; do not count it as a completed review or trigger another API call without separate approval.
