@@ -29,7 +29,7 @@ The sender operator alone holds the mapping and secret mapping seed, if any. The
 ## Baselines
 - Per-presentation uniform exact-guess baseline: 1/8 = 12.5%.
 - Secondary reference only: 1/16 = 6.25% if the candidate held-out set is not known or inferable.
-- Four-repeat plurality mathematical reference: 281/512 ≈ 54.88% under four independent uniform guesses over eight candidates, with ties scored incorrect. This is not a calibrated null for correlated model outputs.
+- Four-repeat plurality mathematical reference: for a fixed true meaning, the probability it is the unique plurality winner is 281/4,096 ≈ 6.86% under four independent uniform guesses over eight candidates, with ties scored incorrect. The probability that some candidate is the unique plurality winner is 281/512 ≈ 54.88%; that is not the probability of a correct prediction. This is not a calibrated null for correlated model outputs.
 - Report simple baselines and full vote patterns; do not treat 32 rows or eight meaning types as independent model replications.
 
 ## Exclusions and stopping
