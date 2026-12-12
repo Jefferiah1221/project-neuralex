@@ -15,6 +15,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
 - [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
 - [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)
+- [NX-BLIND-01 timestamping plan](docs/NX_BLIND_01_TIMESTAMPING.md)
 - [NX-BLIND-01 data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)
 - [NX-BLIND-01 preregistration draft](docs/PREREGISTRATION_DRAFT.md)
 - [Independent review packet](docs/REVIEW_PACKET.md)
