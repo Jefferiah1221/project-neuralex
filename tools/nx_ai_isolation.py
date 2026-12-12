@@ -16,9 +16,12 @@ from nx_ai_lab import _write_json
 
 
 def run_isolated_receiver(
-    packet: dict[str, Any], probe_private_path: str | None = None
+    packet: dict[str, Any], probe_private_path: str | None = None,
+    algorithm: str = "rule",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Run the receiver as nobody inside a fresh network namespace; fail closed."""
+    if algorithm not in {"rule", "intersection"}:
+        raise ValueError("unknown receiver algorithm")
     if sys.platform != "linux":
         raise RuntimeError("NX-AI-01 requires Linux isolation; refusing unsafe fallback")
     sudo, unshare, setpriv, env_cmd = (
@@ -64,7 +67,7 @@ def run_isolated_receiver(
             setpriv, f"--reuid={nobody.pw_uid}", f"--regid={nobody_gid}",
             "--clear-groups", "--",
             env_cmd, "-i", "PATH=/usr/bin:/bin", f"HOME={receiver_dir}",
-            sys.executable, "-I", "-S", str(worker), str(packet_path), str(output_path),
+            sys.executable, "-I", "-S", str(worker), str(packet_path), str(output_path), algorithm,
         ]
         if probe_private_path is not None:
             command.extend(["--probe-private-path", str(probe_private_path)])
@@ -88,9 +91,11 @@ def run_isolated_receiver(
         if output_path.stat().st_size > 1_000_000:
             raise RuntimeError("receiver output exceeds the 1 MB limit")
         result = json.loads(output_path.read_text(encoding="utf-8"))
-        required = {"predictions", "receiver_uid", "receiver_gid", "private_probe_readable"}
+        required = {"predictions", "receiver_uid", "receiver_gid", "private_probe_readable", "decoder_name"}
         if not isinstance(result, dict) or set(result) != required:
             raise RuntimeError("receiver output contains unexpected fields")
+        if result["decoder_name"] != algorithm:
+            raise RuntimeError("receiver reported an unexpected decoder identity")
         predictions = result["predictions"]
         expected_ids = {row["trial_id"] for row in packet["held_out_signals"]}
         if not isinstance(predictions, list) or len(predictions) != len(expected_ids):
@@ -106,6 +111,7 @@ def run_isolated_receiver(
             raise RuntimeError("receiver could read a sender-private sentinel")
         metadata = {
             "isolation": "Linux network namespace + unprivileged UID",
+            "decoder": algorithm,
             "receiver_uid": result["receiver_uid"],
             "receiver_gid": result["receiver_gid"],
             "network_namespace": "created with unshare --net",
