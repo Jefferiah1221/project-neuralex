@@ -23,15 +23,9 @@ The PR #13 branch now changes the workflow to:
 
 The workflow has **not** been dispatched from this session. Its presence on a draft PR branch does not itself execute it. The current GitHub connector available here supports reading GitHub resources but does not expose a workflow-dispatch action.
 
-## Copilot review instructions
+## Copilot Free Chat fallback
 
-If Copilot code review is available without additional charge:
-1. Open PR #13, #14, or #15 on GitHub.
-2. In the Reviewers section, choose Copilot and request a review.
-3. Ask it to use `docs/reviews/INDEPENDENT_REVIEW_BRIEF.md` and inspect the exact PR diff and source revision.
-4. Preserve its comments and review overview; do not treat a default comment review as approval.
-
-If GitHub shows an AI-credit cost or upgrade prompt, stop rather than incur a charge without explicit budget approval.
+The user's Copilot Free plan does not include GitHub's premium Copilot code-review feature. A repository-scoped Copilot Chat review can still be attempted interactively, using `docs/reviews/COPILOT_FREE_CHAT_REVIEW_PROMPT.md`. The prompt asks Copilot to inspect exact revisions for PRs #13–#15 and the main protocol, and to state any source it cannot access. This requires the user to submit it in Copilot Chat; no autonomous session is available from this connection.
 
 ## Review boundary
 
