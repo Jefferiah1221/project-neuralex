@@ -39,6 +39,46 @@ class TestNXAILab(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected"):
             nx_ai_lab.validate_receiver_packet(packet)
 
+    def test_packet_validator_rejects_malformed_nested_types_and_duplicate_ids(self):
+        _, packet, _ = nx_ai_lab._make_sender(43)
+        malformed = json.loads(json.dumps(packet))
+        malformed["training_examples"][0]["label"] = None
+        with self.assertRaisesRegex(ValueError, "training label"):
+            nx_ai_lab.validate_receiver_packet(malformed)
+
+        malformed = json.loads(json.dumps(packet))
+        malformed["held_out_signals"][0]["trial_id"] = malformed["training_examples"][0]["trial_id"]
+        with self.assertRaisesRegex(ValueError, "unique"):
+            nx_ai_lab.validate_receiver_packet(malformed)
+
+    def test_prediction_validator_rejects_nan_confidence_and_unknown_values(self):
+        _, packet, _ = nx_ai_lab._make_sender(44)
+        predictions = nx_ai_lab.RuleBasedBaselineReceiver().predict(packet)
+        invalid = json.loads(json.dumps(predictions))
+        invalid[0]["confidence"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "finite"):
+            nx_ai_lab.validate_predictions(invalid, packet)
+
+        invalid = json.loads(json.dumps(predictions))
+        invalid[0]["prediction"]["A"] = "A999"
+        with self.assertRaisesRegex(ValueError, "outside"):
+            nx_ai_lab.validate_predictions(invalid, packet)
+
+    def test_both_decoders_are_invariant_to_token_order(self):
+        _, packet, _ = nx_ai_lab._make_sender(45)
+        reordered = json.loads(json.dumps(packet))
+        for row in reordered["training_examples"]:
+            row["signal"].reverse()
+        for row in reordered["held_out_signals"]:
+            row["signal"].reverse()
+        for receiver in (
+            nx_ai_lab.RuleBasedBaselineReceiver(),
+            nx_ai_lab.ConstraintIntersectionReceiver(),
+        ):
+            original = receiver.predict(packet)
+            permuted = receiver.predict(reordered)
+            self.assertEqual(nx_ai_lab.canonical_bytes(original), nx_ai_lab.canonical_bytes(permuted))
+
     def test_receiver_interface_has_no_mapping_argument(self):
         import inspect
         parameters = inspect.signature(nx_ai_lab.RuleBasedBaselineReceiver.predict).parameters
