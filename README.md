@@ -11,10 +11,16 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Research mission and project overview](README.md)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
-- [Research protocol](docs/PROTOCOL.md)
-- [Research status and limitations](docs/STATUS.md)
-- [Provisional dictionary](docs/DICTIONARY.md)
-- [Experiment data schema](docs/DATA_SCHEMA.md)
+- [Proposed NX-BLIND-01 experiment](docs/EXPERIMENT_NX_BLIND_01.md)
+- [Preregistration draft](docs/PREREGISTRATION_DRAFT.md)
+- [NX-003 evidence audit](docs/NX003_AUDIT.md)
+- [Independent review packet](docs/REVIEW_PACKET.md)
+- [Trial log template](docs/TRIAL_LOG_TEMPLATE.csv)
+- [Scoring template](docs/SCORING_TEMPLATE.csv)
+- [Research protocol](docs/PROTOCOL.md/PROTOCOL.md)
+- [Research status and limitations](docs/STATUS.md/STATUS.md)
+- [Provisional dictionary](docs/DICTIONARY.md/DICTIONARY.md)
+- [Experiment data schema](docs/DATA_SCHEMA.md/DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
 - [Contributing](CONTRIBUTING.md)
 

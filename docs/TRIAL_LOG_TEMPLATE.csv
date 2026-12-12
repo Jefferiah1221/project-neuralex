@@ -1,0 +1,1 @@
+trial_id,protocol_version,utc_timestamp,phase,trial_index,meaning_id,signal_raw,signal_order,training_label,receiver_prediction,confidence,delivery_status,retry_count,model_provider,model_version,session_id,operator_role,leakage_flag,deviation_id,notes
