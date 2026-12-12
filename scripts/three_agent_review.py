@@ -38,10 +38,10 @@ def protocol_context():
         path = ROOT / rel
         if path.is_file():
             content = path.read_text(encoding="utf-8")
-            parts.append(f"\\n\\n===== {rel} =====\\n{content[:18000]}")
+            parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
     if not parts:
         raise RuntimeError(f"No protocol files found under {ROOT}")
-    return "\\n".join(parts)[:65000]
+    return "\n".join(parts)[:65000]
 
 
 def http_json(url, headers, payload=None, timeout=120, retries=0):
@@ -189,7 +189,7 @@ def save_review_artifact(agent, raw_response, diagnostics, review=None, validati
         "extracted_review": review,
         "validation_error": validation_error,
     }
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {agent} response and validation metadata to {path}")
 
 
@@ -256,12 +256,12 @@ def main():
         diagnostics["validation_status"] = "accepted"
         save_review_artifact(agent, raw_response, diagnostics, review)
         comment = (
-            f"## Automated independent review — {agent}\\n\\n"
-            f"- Model: `{model}`\\n"
-            f"- Source: public NEURALEX protocol files checked out by this workflow\\n"
-            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\\n\\n"
+            f"## Automated independent review — {agent}\n\n"
+            f"- Model: `{model}`\n"
+            f"- Source: public NEURALEX protocol files checked out by this workflow\n"
+            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\n\n"
             f"> This is an API-generated review, not a human review. It is not proof of correctness. "
-            f"Claims about tests are limited to what the model explicitly reports.\\n\\n"
+            f"Claims about tests are limited to what the model explicitly reports.\n\n"
             f"{review}"
         )
         post_issue_comment(issue, comment)
