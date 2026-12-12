@@ -2,7 +2,6 @@
 
 **A small, evidence-first review for teams building multi-agent AI workflows.**
 
-<text> </text>
 
 ## Proposed introductory price: US$150
 
