@@ -35,7 +35,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Define mapping commitment and reveal procedure.
 - [x] Define the 32 training and 32 test presentations.
 - [x] Define the plurality rule, tie handling, baselines, and descriptive-only pilot analysis.
-- [ ] Independently reproduce the 72-split enumeration and selected split.
+- [x] Cross-check the 72-split count against the independent Hamiltonian-cycle formula and recompute the SHA-256 selection index in tests.\n- [ ] Obtain an independent human review of the split implementation and selected split.
 - [ ] Have an independent reviewer examine identifiability, leakage, and scoring.
 - [ ] Freeze the final protocol and analysis plan before any data collection.
 
