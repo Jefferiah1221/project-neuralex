@@ -16,7 +16,7 @@ Can a receiver learn an assigned one-token-per-attribute convention from labeled
 - Pilot analysis is descriptive; eight held-out meaning types are not treated as 32 independent samples.
 
 ## Key analysis caution
-Presentation-level uniform exact guessing among the inferable held-out set is 1/8. A four-repeat plurality score with ties incorrect has a 281/512 (54.88%) reference under independent uniform guesses, but that is not a calibrated null for correlated outputs. Please assess whether the analysis communicates this distinction correctly and whether a better predeclared scoring approach is warranted.
+Presentation-level uniform exact guessing among the inferable held-out set is 1/8. For a fixed true meaning, the chance it is the unique plurality winner is 281/4,096 (6.86%) under four independent uniform guesses over eight candidates, with ties incorrect. The 281/512 (54.88%) figure is the chance that some candidate wins uniquely, not the chance the true answer wins. This is not a calibrated null for correlated outputs. Please assess whether the analysis communicates this distinction correctly and whether a better predeclared scoring approach is warranted.
 
 ## Questions for reviewers
 1. Is the split construction and its 72 qualifying candidates correct and reproducible?
