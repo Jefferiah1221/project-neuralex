@@ -1,6 +1,6 @@
 # NX-BLIND-01 Preregistration Draft
 
-**Status:** Draft for independent review. Not submitted to a registry. No data collection is authorized by this document alone.
+**Status:** Draft for independent review. Not submitted to a registry. No data collection is authorized by this document alone. Candidate registry: [OSF Registries](https://help.osf.io/article/330-create-a-preregistration); verify current templates and public/embargo settings before submission.
 
 ## Study identification
 - Protocol: NX-BLIND-01, Revision 3 with analysis clarification.
@@ -18,7 +18,7 @@ Exploratory hypothesis: the receiver will decode held-out combinations above sim
 Use the 4×4 meaning space and the deterministic 72-split selection procedure in the experiment protocol. Use a newly generated random bijection from eight opaque symbols to eight attribute values. For each meaning, four presentations are made; exactly two use A-then-B and two B-then-A, with assignment randomized. Randomize presentation order separately for training and test.
 
 ## Blinding and information control
-The sender operator alone holds the mapping and secret mapping seed, if any. The receiver operator receives only the task instructions, labeled training exchanges, and unlabeled test signals. Lock the receiver's 32 predictions before revealing the mapping. Record any suspected leakage as a protocol deviation.
+The sender operator alone holds the mapping and secret mapping seed, if any. The receiver operator receives only the task instructions, labeled training exchanges, and unlabeled test signals. Lock the receiver's 32 predictions before revealing the mapping. Timestamp the exact prediction file and wait for an independently verifiable OpenTimestamps proof before reveal; see the [timestamping plan](NX_BLIND_01_TIMESTAMPING.md). Record any suspected leakage as a protocol deviation.
 
 ## Outcomes
 1. Presentation-level exact-match accuracy (32 rows).
@@ -43,6 +43,8 @@ Record every deviation with timestamp, affected trial IDs, cause, and dispositio
 
 ## Readiness checklist
 - [ ] Independent scientific review completed and documented.
+- [ ] Final protocol and analysis plan timestamped with a completed OpenTimestamps proof.
+- [ ] OSF Registry public/embargo choice reviewed and preregistration submitted before collection.
 - [ ] Split seed and selected split independently recomputed.
 - [ ] Mapping generator and commitment procedure tested.
 - [ ] Sender/receiver operator separation confirmed.
