@@ -178,6 +178,14 @@ def create_prediction_lock(
             raise ValueError(f"row {row_number} run_id does not match the requested run_id")
     canonical_bytes = canonical_prediction_bytes(rows, run_id.strip(), protocol_revision)
     digest = hashlib.sha256(canonical_bytes).hexdigest()
+    expected_signal_bytes = None
+    expected_signal_digest = None
+    if expected_signals is not None:
+        expected_signal_bytes = json.dumps(
+            expected_signals, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+        expected_signal_digest = hashlib.sha256(expected_signal_bytes).hexdigest()
     locked_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     receipt = {
         "protocol": "NX-BLIND-01",
@@ -191,6 +199,10 @@ def create_prediction_lock(
         "timestamp_proof": None,
         "mapping_revealed": False,
         "signal_schedule_verified": expected_signals is not None,
+        "expected_signal_manifest_sha256": expected_signal_digest,
+        "expected_signal_manifest_canonical_byte_length": (
+            len(expected_signal_bytes) if expected_signal_bytes is not None else None
+        ),
         "note": "Local lock receipt only; create and verify an OpenTimestamps proof for the exact predictions file before revealing the mapping.",
     }
     receipt_bytes = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode("utf-8")
