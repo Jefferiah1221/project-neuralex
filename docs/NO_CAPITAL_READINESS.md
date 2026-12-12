@@ -42,9 +42,12 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 ### Trial operations
 - [ ] Confirm sender and receiver are operated separately.
 - [ ] Confirm fresh sessions and document what isolation can and cannot guarantee.
-- [x] Draft participant consent and data-handling language.\n- [ ] Agree on participant consent, data retention, and publication scope.
-- [x] Draft a prediction-lock receipt template and data-separation schema.\n- [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
-- [x] Prepare sender, receiver-prediction, and deviation log templates.\n- [ ] Test the trial log and scoring sheet using synthetic data.
+- [x] Draft participant consent and data-handling language.
+- [ ] Agree on participant consent, data retention, and publication scope.
+- [x] Draft a prediction-lock receipt template and data-separation schema.
+- [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
+- [x] Prepare sender, receiver-prediction, and deviation log templates.
+- [ ] Test the trial log and scoring sheet using synthetic data.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
