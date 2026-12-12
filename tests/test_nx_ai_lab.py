@@ -24,8 +24,9 @@ class TestNXAILab(unittest.TestCase):
             self.assertEqual(
                 result["decoder_comparison"]["scores"]["intersection"]["correct_presentations"], 16
             )
-            self.assertNotEqual(result["receiver_isolation"]["receiver_uid"], os.getuid())
-            self.assertEqual(result["receiver_isolation"]["network_namespace"], "created with unshare --net")
+            self.assertNotEqual(result["receiver_isolation"]["rule"]["receiver_uid"], os.getuid())
+            self.assertEqual(result["receiver_isolation"]["rule"]["network_namespace"], "created with unshare --net")
+            self.assertEqual(result["receiver_isolation"]["intersection"]["decoder"], "intersection")
             self.assertEqual(result["score"]["correct_presentations"], 16)
             self.assertEqual(result["score"]["accuracy"], 1.0)
             self.assertEqual(result["external_api_calls"], 0)
