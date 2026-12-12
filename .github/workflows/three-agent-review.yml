@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   independent-reviews:
-    if: ${{ vars.NEAURALEX_ENABLE_PAID_AGENTS == 'true' }}
+    if: ${{ vars.NEURALEX_ENABLE_PAID_AGENTS == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
