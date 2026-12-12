@@ -13,7 +13,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
 - [Research protocol](docs/PROTOCOL.md)
 - [Research status and limitations](docs/STATUS.md)
-- [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
+- [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)\n- [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)
 - [Provisional dictionary](docs/DICTIONARY.md)
 - [Experiment data schema](docs/DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
