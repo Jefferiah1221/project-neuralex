@@ -4,15 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       enable_gemini:
-        description: "Run Gemini review (requires configured repository secret and enabled repository variable)"
+        description: "Run Gemini review using the Google AI Studio Free-tier model and quota only"
         type: boolean
         required: true
         default: true
-      enable_grok:
-        description: "Run Grok review (xAI API usage may incur charges; default off)"
-        type: boolean
-        required: true
-        default: false
       pr13_ref:
         description: "Exact branch or commit for PR #13"
         type: string
@@ -99,10 +94,7 @@ jobs:
       - name: Run independent reviews on exact source branches
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-          XAI_MODEL: grok-4.7
           GEMINI_MODEL: gemini-3.8-flash
-          NEURALEX_ENABLE_GROK_REVIEW: ${{ inputs.enable_grok }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
