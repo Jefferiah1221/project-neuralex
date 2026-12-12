@@ -11,6 +11,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 ## Start here
 
 - [AI-first Rosetta architecture](docs/AI_FIRST_ROSETTA_ARCHITECTURE.md)
+- [NX-AI-01 offline agent laboratory](docs/NX_AI_01_OFFLINE_LAB.md)
 - [Agent isolation threat model](docs/AGENT_ISOLATION_THREAT_MODEL.md)
 - [Rosetta evidence record schema](schemas/rosetta-entry.schema.json)
 - [Blind receiver packet schema](schemas/receiver-packet.schema.json)
@@ -59,4 +60,4 @@ Project owner: @Jefferiah1221
 
 ## Status
 
-This is an early-stage research project. Public experiments and methods are works in progress; no claim of validated commercial outcomes, universal AI language, or AI consciousness is made.
+This is an early-stage research project. The NX-AI-01 code is an offline synthetic harness with a rule-based baseline, not evidence of emergent communication or a live AI-to-AI discovery. No claim of validated commercial outcomes, universal AI language, or AI consciousness is made.
