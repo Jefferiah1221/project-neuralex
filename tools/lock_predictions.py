@@ -105,8 +105,8 @@ def read_and_validate_csv(path, expected_signals=None, run_id=None):
                 raise ValueError("expected-signal rows must contain exactly trial_id and signal")
             trial_id = item["trial_id"]
             signal = item["signal"]
-            if trial_id in signal_by_id or not isinstance(trial_id, str):
-                raise ValueError("expected-signal trial IDs must be unique strings")
+            if not isinstance(trial_id, str) or not trial_id or trial_id in signal_by_id:
+                raise ValueError("expected-signal trial IDs must be unique non-empty strings")
             if (
                 not isinstance(signal, list) or len(signal) != 2
                 or any(token not in SYMBOLS for token in signal)
