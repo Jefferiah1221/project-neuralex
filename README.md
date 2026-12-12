@@ -11,6 +11,10 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 ## Start here
 
 - [AI-first Rosetta architecture](docs/AI_FIRST_ROSETTA_ARCHITECTURE.md)
+- [Agent isolation threat model](docs/AGENT_ISOLATION_THREAT_MODEL.md)
+- [Rosetta evidence record schema](schemas/rosetta-entry.schema.json)
+- [Blind receiver packet schema](schemas/receiver-packet.schema.json)
+- [Synthetic Rosetta entry example](examples/rosetta-entry.synthetic.json)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
 - [Research protocol](docs/PROTOCOL.md)
