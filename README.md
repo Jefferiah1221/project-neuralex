@@ -14,7 +14,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Research protocol](docs/PROTOCOL.md)
 - [Research status and limitations](docs/STATUS.md)
 - [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
-- [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)
+- [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)\n- [NX-BLIND-01 data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)\n- [Participant consent draft](docs/NX_BLIND_01_CONSENT_DRAFT.md)\n- [Independent decoder invitation draft](docs/INDEPENDENT_DECODER_INVITATION_DRAFT.md)
 - [Provisional dictionary](docs/DICTIONARY.md)
 - [Experiment data schema](docs/DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
