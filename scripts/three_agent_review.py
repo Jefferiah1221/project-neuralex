@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run independent Grok and Gemini reviews of the public NEURALEX protocol."""
+"""Run independent Gemini reviews and optional Grok reviews of the public NEURALEX protocol."""
 import json
 import os
 import pathlib
@@ -75,17 +75,6 @@ PUBLIC PROJECT MATERIAL:
 {context}
 """
 
-def call_grok(prompt):
-    key = os.environ["XAI_API_KEY"]
-    model = os.environ.get("XAI_MODEL", "grok-4.7")
-    result = http_json(
-        "https://api.x.ai/v1/chat/completions",
-        {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-        {"model": model, "messages": [{"role": "user", "content": prompt}],
-         "temperature": 0.2, "max_completion_tokens": 4500, "n": 1},
-    )
-    return result["choices"][0]["message"]["content"], model
-
 def call_gemini(prompt):
     key = os.environ["GEMINI_API_KEY"]
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
@@ -98,6 +87,17 @@ def call_gemini(prompt):
     text = "".join(p.get("text", "") for p in result["candidates"][0]["content"]["parts"])
     return text, model
 
+def call_grok(prompt):
+    key = os.environ["XAI_API_KEY"]
+    model = os.environ.get("XAI_MODEL", "grok-4.7")
+    result = http_json(
+        "https://api.x.ai/v1/chat/completions",
+        {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        {"model": model, "messages": [{"role": "user", "content": prompt}],
+         "temperature": 0.2, "max_completion_tokens": 4500, "n": 1},
+    )
+    return result["choices"][0]["message"]["content"], model
+
 def post_issue_comment(issue_number, body):
     url = f"https://api.github.com/repos/{REPO}/issues/{issue_number}/comments"
     http_json(url, {
@@ -109,10 +109,12 @@ def post_issue_comment(issue_number, body):
 
 def main():
     context = protocol_context()
-    for agent, issue, caller in [
-        ("Grok", 7, call_grok),
-        ("Gemini", 8, call_gemini),
-    ]:
+    reviewers = [("Gemini", 8, call_gemini)]
+    # Grok is optional: it is skipped unless its API key is explicitly configured.
+    if os.environ.get("XAI_API_KEY"):
+        reviewers.append(("Grok", 7, call_grok))
+
+    for agent, issue, caller in reviewers:
         print(f"Requesting independent {agent} review...")
         review, model = caller(build_prompt(agent, context))
         if not review.strip():

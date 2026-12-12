@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   independent-reviews:
-    if: ${{ vars.NEURALEX_ENABLE_PAID_AGENTS == 'true' }}
+    if: ${{ vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,20 +33,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify API credentials are configured
+      - name: Verify Gemini API credential is configured
         env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ -z "$XAI_API_KEY" ] || [ -z "$GEMINI_API_KEY" ]; then
-            echo "::error::Add XAI_API_KEY and GEMINI_API_KEY as repository Actions secrets."
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add GEMINI_API_KEY as a repository Actions secret."
             exit 1
           fi
 
-      - name: Run independent reviews and publish to assigned issues
+      - name: Run Gemini review and optional Grok review
         env:
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           XAI_MODEL: grok-4.7
           GEMINI_MODEL: gemini-3.8-flash
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
