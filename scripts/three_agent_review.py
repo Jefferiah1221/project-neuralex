@@ -29,7 +29,7 @@ MAIN_FILES = [
     "docs/REVIEW_PACKET.md",
     "docs/NX003_AUDIT.md",
     "docs/NX_BLIND_01_OPERATOR_GUIDE.md",
-    "docs/NX_BLIND_01_DATA_SCHEMA.md",
+    "docs/DATA_SCHEMA.md/DATA_SCHEMA.md",
     "docs/NX_BLIND_01_TIMESTAMPING.md",
 ]
 PR13_FILES = [
@@ -41,6 +41,8 @@ PR13_FILES = [
     "tools/nx_ai_isolation.py", "tools/nx_ai_receiver_worker.py",
     "tools/Dockerfile.nx-ai-receiver",
     "tests/test_nx_ai_lab.py", "tests/test_schema_contracts.py",
+    "scripts/three_agent_review.py", "tests/test_three_agent_review.py",
+    "tests/test_review_validation.py", ".github/workflows/three-agent-review.yml",
 ]
 PR14_FILES = [
     "scripts/nx_blind_01_dry_run.py", "tests/test_nx_blind_01_dry_run.py",
@@ -62,6 +64,7 @@ REQUIRED_SECTIONS = {
     "remaining uncertainty": r"^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?remaining uncertainty\s*:",
 }
 MIN_REVIEW_CHARACTERS = 700
+MAX_REVIEW_CONTEXT_CHARS = 240000
 
 
 def protocol_context():
@@ -76,7 +79,7 @@ def protocol_context():
             path = root / rel
             if path.is_file():
                 content = path.read_text(encoding="utf-8")
-                parts.append(f"\n\n===== {label}/{rel} =====\n{content[:14000]}")
+                parts.append(f"\n\n===== {label}/{rel} =====\n{content}")
                 loaded_files += 1
 
     add_group("main-protocol", ROOT, MAIN_FILES, "NEURALEX_MAIN_SHA")
@@ -85,7 +88,14 @@ def protocol_context():
     add_group("PR-15-lock-hardening", PR15_ROOT, PR15_FILES, "NEURALEX_PR15_SHA")
     if loaded_files == 0:
         raise RuntimeError("No review source files found in the selected checkouts")
-    return "\n".join(parts)[:140000]
+    context = "\n".join(parts)
+    if len(context) > MAX_REVIEW_CONTEXT_CHARS:
+        raise RuntimeError(
+            f"review context is {len(context)} characters, above the "
+            f"{MAX_REVIEW_CONTEXT_CHARS}-character limit; split the review rather "
+            "than silently omitting source files"
+        )
+    return context
 
 
 def http_json(url, headers, payload=None, timeout=120, retries=0):
