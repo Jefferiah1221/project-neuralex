@@ -45,7 +45,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [ ] Confirm fresh sessions and document what isolation can and cannot guarantee.
 - [x] Draft participant consent and data-handling language.
 - [ ] Agree on participant consent, data retention, and publication scope.
-- [x] Draft a prediction-lock receipt template and data-separation schema.
+- [x] Draft a prediction-lock receipt template and data-separation schema.\n- [x] Document OpenTimestamps proof generation/verification and OSF preregistration as no-capital options.
 - [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
 - [x] Prepare sender, receiver-prediction, and deviation log templates.
 - [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).
@@ -54,7 +54,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
 - [ ] Establish a stop rule for leakage, consent, safety, platform, and data-integrity failures.
-- [ ] Choose an appropriate public registry and register the final protocol before collection, if feasible.
+- [ ] Create and verify OpenTimestamps proofs for the frozen protocol, private mapping, and locked predictions when a real trial is approved.\n- [ ] Choose an appropriate public registry and submit the final protocol before collection, if feasible.
 
 ### Independent review and collaboration
 - [ ] Obtain an independent technical review of the protocol without revealing the private mapping.
