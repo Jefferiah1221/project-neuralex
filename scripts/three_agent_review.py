@@ -133,7 +133,9 @@ def validate_review_text(review):
 
 
 def extract_gemini_review(payload):
-    """Extract Gemini text only from a complete, normally terminated candidate."""
+    """Extract text and diagnostics without discarding incomplete-response metadata."""
+    if not isinstance(payload, dict):
+        raise ValueError("Gemini response is not a JSON object")
     candidates = payload.get("candidates") or []
     diagnostics = {
         "provider": "Gemini",
@@ -142,39 +144,58 @@ def extract_gemini_review(payload):
         "usage_metadata": payload.get("usageMetadata"),
     }
     if not candidates:
-        raise ValueError("Gemini response contains no candidates")
+        diagnostics["finish_reason"] = None
+        diagnostics["text_characters"] = 0
+        return "", diagnostics
     candidate = candidates[0]
     diagnostics["finish_reason"] = candidate.get("finishReason")
-    parts = candidate.get("content", {}).get("parts", [])
+    response_content = candidate.get("content") or {}
+    parts = response_content.get("parts") or []
     text_parts = [part.get("text", "") for part in parts if isinstance(part, dict)]
     review = "".join(text_parts)
     diagnostics["text_characters"] = len(review)
-    if candidate.get("finishReason") != "STOP":
-        raise ValueError(
-            "Gemini candidate did not finish normally "
-            f"(finishReason={candidate.get('finishReason')!r})"
-        )
     return review, diagnostics
 
 
 def extract_grok_review(payload):
-    """Extract Grok text and retain finish metadata for validation/audit."""
+    """Extract text and diagnostics without discarding incomplete-response metadata."""
+    if not isinstance(payload, dict):
+        raise ValueError("Grok response is not a JSON object")
     choices = payload.get("choices") or []
     diagnostics = {"provider": "Grok", "choice_count": len(choices)}
     if not choices:
-        raise ValueError("Grok response contains no choices")
+        diagnostics.update({"finish_reason": None, "text_characters": 0})
+        return "", diagnostics
     choice = choices[0]
     diagnostics["finish_reason"] = choice.get("finish_reason")
-    review = choice.get("message", {}).get("content", "")
+    message = choice.get("message") or {}
+    review = message.get("content", "")
     diagnostics["text_characters"] = len(review) if isinstance(review, str) else 0
-    if choice.get("finish_reason") not in ("stop", None):
-        raise ValueError(
-            "Grok choice did not finish normally "
-            f"(finish_reason={choice.get('finish_reason')!r})"
-        )
-    if not isinstance(review, str):
-        raise ValueError("Grok response content is not text")
     return review, diagnostics
+
+
+def validate_completion(agent, diagnostics):
+    """Require one normally terminated candidate/choice before content validation."""
+    if agent == "Gemini":
+        if diagnostics.get("candidate_count") != 1:
+            raise ValueError(
+                f"Gemini response contains {diagnostics.get('candidate_count', 0)} candidates"
+            )
+        if diagnostics.get("finish_reason") != "STOP":
+            raise ValueError(
+                "Gemini candidate did not finish normally "
+                f"(finishReason={diagnostics.get('finish_reason')!r})"
+            )
+    elif agent == "Grok":
+        if diagnostics.get("choice_count") != 1:
+            raise ValueError(
+                f"Grok response contains {diagnostics.get('choice_count', 0)} choices"
+            )
+        if diagnostics.get("finish_reason") != "stop":
+            raise ValueError(
+                "Grok choice did not finish normally "
+                f"(finish_reason={diagnostics.get('finish_reason')!r})"
+            )
 
 
 def save_review_artifact(agent, raw_response, diagnostics, review=None, validation_error=None):
@@ -244,6 +265,7 @@ def main():
         try:
             review, extracted_diagnostics = extractor(raw_response)
             diagnostics.update(extracted_diagnostics)
+            validate_completion(agent, diagnostics)
             review = validate_review_text(review)
         except Exception as exc:
             diagnostics["validation_status"] = "rejected"
