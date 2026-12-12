@@ -60,13 +60,13 @@ The direct-consistency decoder and constraint-intersection decoder use different
 
 **Action:** Preserve this distinction in the lab report and all future result summaries. A later independent decoder should be developed without copying the same inference logic and evaluated on a task whose generative structure is not disclosed to it.
 
-### Major — current receiver isolation is not a hostile-code sandbox
+### Major — container isolation is improved but not a virtual machine
 
-The synthetic worker runs as an unprivileged UID in a fresh network namespace, with minimal environment, read-only packet/runtime files, a receiver-owned temporary directory, and process resource limits. The sender mapping and answer key are outside the receiver workspace, and a private-file sentinel test checks access denial.
+The synthetic worker now runs as unprivileged `nobody` in a Docker container with `--network none`, a read-only root filesystem, all capabilities dropped, no-new-privileges, a read-only packet mount, a separate writable output mount, a private tmpfs, and bounded CPU, memory, process count, file size, and open files. The sender mapping and answer key are not mounted. The private-file sentinel test checks that a sender-side host path is not visible inside the container. The image ID is recorded.
 
-However, no mount namespace, chroot, filesystem remount confinement, or cgroup quota is created. The receiver can read other world-readable host files and can write to other paths permitted to the `nobody` account. RLIMIT-style limits are not a full host resource policy.
+Remaining limitations: containers share the host kernel and trust the Docker daemon and host administrator. Storage I/O throughput is not separately throttled, and the base image is not pinned by digest. The container is intended for fixed reviewed synthetic code, not arbitrary hostile code or live hosted-model adapters.
 
-**Action:** Do not run arbitrary or adversarial receiver code in this harness. Before live hosted-model adapters or untrusted code, use a reviewed container/mount boundary, read-only filesystem, dedicated writable output mount, cgroup limits, and explicitly scoped provider egress.
+**Action:** Keep the live adapter gate closed. Before untrusted code or live adapters, pin and audit the base image digest, add storage I/O quotas, review Docker daemon/seccomp configuration, and obtain independent container-security review. Design provider egress separately.
 
 ### Major — prediction-lock hardening was needed
 
