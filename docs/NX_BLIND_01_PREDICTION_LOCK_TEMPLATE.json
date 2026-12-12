@@ -1,0 +1,13 @@
+{
+  "protocol": "NX-BLIND-01",
+  "protocol_revision": "3",
+  "run_id": "REPLACE_BEFORE_USE",
+  "prediction_count": 32,
+  "predictions_file": "receiver-predictions.json",
+  "predictions_sha256": null,
+  "canonical_byte_length": null,
+  "locked_at_utc": null,
+  "independent_timestamp_receipt": null,
+  "mapping_revealed": false,
+  "notes": "Template only. Fill and timestamp before revealing the private mapping or held-out labels."
+}

@@ -1,0 +1,1 @@
+run_id,trial_id,phase,meaning_index,true_A_value,true_B_value,symbol_A,symbol_B,signal_order,token_1,token_2,planned_timestamp_utc,delivered_timestamp_utc,delivery_status,retry_count,truncated,moderated,deviation_id

@@ -1,0 +1,64 @@
+name: Three-agent independent reviews
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 14 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: neuralex-three-agent-reviews
+  cancel-in-progress: false
+
+jobs:
+  independent-reviews:
+    if: ${{ vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out automation
+        uses: actions/checkout@v4
+
+      - name: Check out current research materials from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: review-source
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Gemini API credential is configured
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add GEMINI_API_KEY as a repository Actions secret."
+            exit 1
+          fi
+
+      - name: Run Gemini review and optional Grok review
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          XAI_MODEL: grok-4.7
+          GEMINI_MODEL: gemini-3.8-flash
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          NEURALEX_SOURCE_DIR: review-source
+        run: python scripts/three_agent_review.py
+
+      - name: Preserve raw review responses and validation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-diagnostics-${{ github.run_id }}
+          path: review-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
