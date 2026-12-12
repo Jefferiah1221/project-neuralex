@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from nx_ai_lab import _write_json
+from nx_ai_lab import _write_json, validate_predictions, validate_receiver_packet
 
 
 def run_isolated_receiver(
@@ -20,6 +20,7 @@ def run_isolated_receiver(
     algorithm: str = "rule",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Run the receiver as nobody inside a fresh network namespace; fail closed."""
+    validate_receiver_packet(packet)
     if algorithm not in {"rule", "intersection"}:
         raise ValueError("unknown receiver algorithm")
     if sys.platform != "linux":
@@ -101,14 +102,10 @@ def run_isolated_receiver(
         if result["decoder_name"] != algorithm:
             raise RuntimeError("receiver reported an unexpected decoder identity")
         predictions = result["predictions"]
-        expected_ids = {row["trial_id"] for row in packet["held_out_signals"]}
-        if not isinstance(predictions, list) or len(predictions) != len(expected_ids):
-            raise RuntimeError("receiver returned an invalid prediction count")
-        if {row.get("trial_id") for row in predictions} != expected_ids:
-            raise RuntimeError("receiver prediction IDs do not match the packet")
-        for row in predictions:
-            if set(row) != {"trial_id", "prediction", "confidence", "abstained"}:
-                raise RuntimeError("receiver prediction contains unexpected fields")
+        try:
+            validate_predictions(predictions, packet)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise RuntimeError(f"receiver prediction contract failed: {exc}") from exc
         if result["receiver_uid"] != nobody.pw_uid:
             raise RuntimeError("receiver did not run as the expected unprivileged UID")
         if probe_private_path is not None and result["private_probe_readable"] is not False:
@@ -135,7 +132,7 @@ def run_isolated_receiver(
             "limitations": [
                 "Not a full container or mount namespace.",
                 "Other world-readable host files and repository source remain readable.",
-                "Requires correctly configured Linux sudo, unshare, and setpriv.",
+                "Requires correctly configured Linux sudo, unshare, setpriv, and prlimit.",
             ],
         }
         return predictions, metadata
