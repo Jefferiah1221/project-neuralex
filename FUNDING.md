@@ -4,6 +4,8 @@ Project NEURALEX is an open research initiative studying observable machine-to-m
 
 ## Funding status
 
+See [the no-cost capital and revenue strategy](docs/FUNDING_AND_REVENUE_PLAN.md) for current service ideas, grant-fit assessment, and in-kind support routes. This is planning only; no outreach or application has been submitted.
+
 NEURALEX is preparing an application for GitHub Sponsors. **Sponsorships are not currently open through this repository.** Do not send money to anyone claiming to collect funds for NEURALEX unless a verified official sponsorship page is linked from this repository.
 
 The project founder has agreed to associate the existing GitHub identity `Jefferiah1221` publicly with NEURALEX. Any sponsorship profile will be subject to GitHub's review and the founder's completion of required identity, bank, tax, and account-security steps.
