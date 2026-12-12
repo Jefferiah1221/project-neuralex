@@ -24,12 +24,12 @@ def run_isolated_receiver(
         raise ValueError("unknown receiver algorithm")
     if sys.platform != "linux":
         raise RuntimeError("NX-AI-01 requires Linux isolation; refusing unsafe fallback")
-    sudo, unshare, setpriv, env_cmd = (
+    sudo, unshare, setpriv, env_cmd, prlimit = (
         shutil.which("sudo"), shutil.which("unshare"),
-        shutil.which("setpriv"), shutil.which("env"),
+        shutil.which("setpriv"), shutil.which("env"), shutil.which("prlimit"),
     )
-    if not all((sudo, unshare, setpriv, env_cmd)):
-        raise RuntimeError("required isolation tools missing: sudo, unshare, setpriv, env")
+    if not all((sudo, unshare, setpriv, env_cmd, prlimit)):
+        raise RuntimeError("required isolation tools missing: sudo, unshare, setpriv, env, prlimit")
     check = subprocess.run([sudo, "-n", "true"], capture_output=True, text=True, timeout=5)
     if check.returncode:
         raise RuntimeError("passwordless sudo is required for receiver isolation")
@@ -63,10 +63,14 @@ def run_isolated_receiver(
         if chown.returncode:
             raise RuntimeError("could not assign receiver-only files to nobody")
         command = [
-            sudo, "-n", unshare, "--net", "--",
+            sudo, "-n", prlimit,
+            "--cpu=10", "--as=1073741824", "--nproc=16",
+            "--fsize=1048576", "--nofile=64", "--core=0", "--",
+            unshare, "--net", "--",
             setpriv, f"--reuid={nobody.pw_uid}", f"--regid={nobody_gid}",
             "--clear-groups", "--",
             env_cmd, "-i", "PATH=/usr/bin:/bin", f"HOME={receiver_dir}",
+            f"TMPDIR={receiver_dir}",
             sys.executable, "-I", "-S", str(worker), str(packet_path), str(output_path), algorithm,
         ]
         if probe_private_path is not None:
@@ -115,6 +119,15 @@ def run_isolated_receiver(
             "receiver_uid": result["receiver_uid"],
             "receiver_gid": result["receiver_gid"],
             "network_namespace": "created with unshare --net",
+            "resource_limits": {
+                "cpu_seconds": 10,
+                "address_space_bytes": 1073741824,
+                "processes_per_uid": 16,
+                "file_size_bytes": 1048576,
+                "open_files": 64,
+                "core_dumps": 0,
+            },
+            "temporary_directory": "receiver workspace (TMPDIR)",
             "private_path_probe": (
                 "blocked" if probe_private_path is not None and result["private_probe_readable"] is False
                 else "not requested"
