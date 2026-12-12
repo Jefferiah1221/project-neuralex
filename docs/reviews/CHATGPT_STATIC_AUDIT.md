@@ -110,7 +110,7 @@ The NX-AI-01 receiver is told the full 4 × 4 candidate space. It is not discove
 
 1. Obtain complete Grok, Gemini, and Copilot reviews of the exact current source revisions. The updated workflow can run Gemini when dispatched with its configured Actions secret; Grok is explicitly opt-in because xAI API usage may incur charges. Copilot review availability and AI-credit cost must be confirmed before requesting it.
 2. Audit the operator path end to end to ensure the expected-signal manifest is always supplied and private; the operator CLI requires it, while a lower-level programmatic lock primitive still permits omission for internal tests.
-3. Upgrade filesystem confinement to a reviewed mount/container boundary with cgroup resource limits before running untrusted receiver code or live model adapters.
+3. Pin and audit the Docker base-image digest, add storage I/O quotas, review daemon/seccomp configuration, and obtain independent container-security review before running untrusted receiver code or live model adapters.
 4. Complete a full synthetic operator dry-run, including sender log, receiver CSV, exact signal matching, prediction lock, timestamp proof on a non-sensitive fixture, and auditor scoring.
 5. Select the live-study tier, task-space design, model configuration, sample size, and success thresholds; simulate the analysis plan before freezing it.
 6. Do not submit or timestamp the preregistration draft, call live provider APIs, or run a live experiment without the required separate authorization.
