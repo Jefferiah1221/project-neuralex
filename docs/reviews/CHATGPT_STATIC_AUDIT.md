@@ -98,8 +98,8 @@ The NX-AI-01 receiver is told the full 4 × 4 candidate space. It is not discove
 
 ## Verification evidence observed
 
-- PR #13 GitHub Actions run #240: **83 tests passed**. This includes the new Draft 2020-12 schema conformance tests and offline review-workflow preparation tests.
-- PR #13 earlier run #224: 73 tests passed before the schema and review-preparation additions.
+- PR #13 GitHub Actions run #260: **83 tests passed** with the Docker receiver image built in CI. This includes both isolated container decoder runs, private-file access probe, Draft 2020-12 schema conformance, and offline review-workflow preparation tests.
+- PR #13 earlier run #240: 83 tests passed before the Docker container upgrade; run #257 exposed a Docker mount-option error and run #260 verified the correction.
 - PR #15 GitHub Actions run #208: 62 tests passed.
 - PR #14 prior synthetic rehearsal run #169: 58 tests passed, with the explicit limitation that its oracle knows the mapping.
 - The CI log includes mock test messages resembling Gemini API activity. They are test fixtures, not proof of a live provider call.
