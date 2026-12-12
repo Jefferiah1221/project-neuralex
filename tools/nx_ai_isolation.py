@@ -44,18 +44,21 @@ def run_isolated_receiver(
     packet_path = receiver_dir / "receiver-packet.json"
     output_path = receiver_dir / "predictions.json"
     try:
-        # Populate the input while the caller still owns the directory, then
-        # transfer the receiver-only directory and read-only packet to nobody.
+        # Copy only the worker and baseline module into the receiver's private
+        # directory. The unprivileged process does not need access to the checkout.
+        worker = receiver_dir / "nx_ai_receiver_worker.py"
+        lab_module = receiver_dir / "nx_ai_lab.py"
+        shutil.copyfile(Path(__file__).with_name("nx_ai_receiver_worker.py"), worker)
+        shutil.copyfile(Path(__file__).with_name("nx_ai_lab.py"), lab_module)
         _write_json(packet_path, packet, private=False)
-        os.chmod(packet_path, 0o444)
+        for read_only_file in (worker, lab_module, packet_path):
+            os.chmod(read_only_file, 0o444)
         chown = subprocess.run(
             [sudo, "-n", "chown", "-R", f"{nobody.pw_uid}:{nobody_gid}", str(receiver_dir)],
             capture_output=True, text=True, timeout=5,
         )
         if chown.returncode:
-            raise RuntimeError("could not assign receiver directory and packet to nobody")
-
-        worker = Path(__file__).with_name("nx_ai_receiver_worker.py").resolve()
+            raise RuntimeError("could not assign receiver-only files to nobody")
         command = [
             sudo, "-n", unshare, "--net", "--",
             setpriv, f"--reuid={nobody.pw_uid}", f"--regid={nobody_gid}",
