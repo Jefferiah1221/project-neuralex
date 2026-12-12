@@ -20,25 +20,30 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Add adversarial tests for environment leakage, path traversal, symlinks, oversized output, and altered prediction files.
 - Keep fail-closed behavior if required OS isolation cannot be established.
 
-### P1 — Add full JSON Schema validation
-**Task:** Validate receiver packets, Rosetta entries, and the synthetic example against the declared JSON Schemas.
-- Reject unknown fields, malformed nested objects, invalid hashes, and invalid date-time fields.
-- Keep CI offline and deterministic; use a vetted validator only if dependency policy allows.
+### P1 — Full JSON Schema validation
+<badge>Completed in PR #13</badge>
+- Added pinned `jsonschema[format]` development dependency.
+- Added Draft 2020-12 meta-schema checks for both published schemas.
+- Added receiver-packet and synthetic Rosetta example conformance tests.
+- Added negative tests for unexpected fields, malformed nested values, confidence bounds, and invalid RFC 3339 date-time values.
+- CI installs the pinned dependency and runs the schema tests offline after installation.
 
 
 ### P1 — Draft NX-AI-01 preregistration-ready protocol
-**Task:** Define the future live AI-agent experiment without launching it.
-- Specify sender, receiver, auditor, provider/model metadata, prompts, decoding settings, context reset, training/test split, scoring unit, and baseline.
-- Define controls for shared priors, prompt leakage, memorization, ordinary instruction-following, and side channels.
-- Define cross-family replication and sample-size limitations.
-- Do not submit or timestamp the draft.
+<badge>Draft completed in PR #13</badge>
+- `docs/NX_AI_01_PREREGISTRATION_DRAFT.md` specifies Tier A black-box in-context and Tier B trainable-agent options, information boundaries, signal scope, controls, randomization, metadata, analysis, stopping rules, and replication.
+- It remains a draft: no tier, model, sample size, success threshold, or live schedule has been frozen.
+- Do not submit or timestamp without explicit authorization.
 
-### P1 — Independent protocol review readiness
-**Task:** Obtain complete independent review of NX-BLIND-01, NX-AI-01, and the prediction-lock hardening.
+### P1 — Obtain complete independent review of exact source revisions
+**Task:** Obtain complete technical, security, statistical, and scientific review of NX-BLIND-01, NX-AI-01, and PR #15.
 - Review brief: `docs/reviews/INDEPENDENT_REVIEW_BRIEF.md`.
-- ChatGPT's static audit: `docs/reviews/CHATGPT_STATIC_AUDIT.md` (not an external review).
-- Track issues #7 (Grok) and #8 (Gemini); do not call paid APIs or claim a review is complete.
-- Copilot Free must review interactively; do not assume an unattended agent session can be launched.
+- The updated workflow checks out main and the exact branches for PRs #13–#15 and records their commit SHAs.
+- Gemini can be run by manual workflow dispatch when its Actions secret is configured.
+- Grok is explicitly opt-in because xAI API use may incur charges.
+- Copilot code review depends on account eligibility and AI-credit availability; do not incur a charge without approval.
+- No complete external findings are currently available. Do not treat the earlier partial Gemini response as complete.
+- ChatGPT's static audit is internal analysis, not an external review.
 
 ### P2 — Machine-native signal inventory
 **Task:** Create a taxonomy and capture schema for tokens, structured payloads, numerical representations, timing, tool/action traces, and authorized multimodal outputs.
