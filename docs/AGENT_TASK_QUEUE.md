@@ -11,14 +11,14 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 
 ## Priority queue
 
-### P0 — Strengthen process-level receiver isolation
-**Task:** Move receiver execution from the shared Python process into a restricted subprocess.
-- Run under a dedicated unprivileged identity or container where supported.
-- Supply only a read-only receiver packet and a minimal allowlisted environment.
-- Do not mount sender mapping, answer key, sender prompts, or auditor artifacts into the receiver environment.
-- Disable network access by default and prevent writes outside a dedicated output directory.
-- Add adversarial tests for path traversal, environment leakage, unexpected packet fields, stdout/stderr leakage, and altered prediction files.
-- Document platform-specific limits; do not call a subprocess a secure sandbox unless the operating-system boundary is actually enforced.
+### P0 — Upgrade receiver filesystem confinement
+**Task:** Strengthen the current Linux UID + network-namespace isolation to a restricted container or mount namespace.
+- Keep the sender mapping and answer key in a separate mode-0700 directory not mounted into the receiver.
+- Make receiver input read-only and expose only a dedicated output location.
+- Add bounded CPU, memory, process-count, and file-size limits.
+- Prevent writes to shared temporary locations and other host paths.
+- Add adversarial tests for environment leakage, path traversal, symlinks, unexpected packet fields, oversized output, and altered prediction files.
+- Keep the fail-closed behavior when the required OS isolation cannot be established.
 
 ### P1 — Add a second independent baseline decoder
 **Task:** Implement a decoder with a different inference strategy and compare predictions on the same held-out synthetic cases.
@@ -59,8 +59,8 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - AI-first architecture and agent role contracts.
 - Receiver packet and Rosetta entry schemas plus synthetic example.
 - Agent isolation threat model.
-- Offline NX-AI-01 sender → receiver → prediction lock → auditor harness.
-- Deterministic baseline receiver, no-training and shuffled-label controls, tamper detection, and write-once prediction lock.
+- Offline NX-AI-01 sender → isolated receiver → prediction lock → auditor harness.
+- Deterministic baseline receiver under unprivileged UID and Linux network namespace; private-file access probe, no-training and shuffled-label controls, tamper detection, and write-once prediction lock.
 - CI integration test added; final pass/fail status must be taken from the current GitHub Actions run.
 
 ## Currently tracked work — do not duplicate
