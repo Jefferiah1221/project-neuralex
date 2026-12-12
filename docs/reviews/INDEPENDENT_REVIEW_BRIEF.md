@@ -10,7 +10,7 @@ Review the repository and open draft pull requests as separate artifacts:
    - AI-first research scope and Rosetta evidence model.
    - Sender/receiver/auditor role boundaries.
    - Receiver packet allowlist and both JSON Schemas.
-   - `tools/nx_ai_lab.py`, `tools/nx_ai_isolation.py`, and `tools/nx_ai_receiver_worker.py`.
+   - `tools/nx_ai_lab.py`, `tools/nx_ai_isolation.py`, `tools/nx_ai_receiver_worker.py`, and `tools/Dockerfile.nx-ai-receiver`.
    - `tests/test_nx_ai_lab.py` and `tests/test_schema_contracts.py`.
    - `docs/NX_AI_01_OFFLINE_LAB.md` and `docs/NX_AI_01_PREREGISTRATION_DRAFT.md`.
    - The pinned JSON Schema validator and exact-source review workflow changes.
@@ -50,10 +50,11 @@ Review the repository and open draft pull requests as separate artifacts:
 
 ### Security and isolation
 - Can the receiver access sender mapping/answer key through any path, including parent directories, world-readable files, environment, inherited descriptors, logs, process metadata, or output paths?
-- Is `unshare --net` actually applied to the receiver process? Does it prove anything about filesystem access?
-- Are UID/GID changes, supplementary groups, `sudo`, `prlimit`, `TMPDIR`, cleanup, ownership restoration, and error paths safe?
-- Do resource limits behave as documented on supported Linux hosts? Are limits per process, per UID, or host-wide?
-- Can an untrusted receiver write to host paths, shared temporary locations, or tamper with its output after writing?
+- Does the Docker container actually run with `--network none`, a read-only root, only the intended input/output mounts, dropped capabilities, and no-new-privileges?
+- Are UID/GID changes, Docker daemon access, bind-mount permissions, cleanup, ownership restoration, and error paths safe?
+- Do CPU, memory, process-count, file-size, and open-file limits behave as documented? Is storage I/O separately constrained?
+- Can a receiver write to any host path beyond the dedicated output mount, access the Docker socket, or tamper with its output after writing?
+- Is the base image digest pinned and the host Docker daemon configuration appropriately trusted?
 - Are symlinks, hard links, path traversal, oversized JSON, malformed result objects, duplicate IDs, missing IDs, and non-finite numbers handled safely?
 - Is the current boundary suitable only for trusted fixed code, or could anyone mistake it for a hostile-code sandbox?
 
