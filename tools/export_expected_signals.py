@@ -2,7 +2,6 @@
 """Create a private expected-signal manifest from the sender's schedule and mapping."""
 import argparse
 import json
-import os
 from pathlib import Path
 import stat
 
@@ -56,7 +55,7 @@ def export_expected_signals(schedule_path, mapping_path, output_path, run_id):
     manifest = {"run_id": run_id.strip(), "signals": signals}
     payload = (
         json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-        + "\\n"
+        + "\n"
     ).encode("utf-8")
     saved = write_exclusive(output_path, payload, 0o600)
     return {
