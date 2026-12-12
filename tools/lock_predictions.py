@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 
 SYMBOLS = ("◇", "○", "△", "□", "☆", "⬡", "⊙", "✚")
 REQUIRED_COLUMNS = (
@@ -228,8 +229,15 @@ def main():
         help="private sender-side JSON manifest with run_id and exact trial_id/token pairs",
     )
     args = parser.parse_args()
+    expected_path = Path(args.expected_signals)
+    if expected_path.is_symlink() or not expected_path.is_file():
+        raise SystemExit("Expected-signal manifest must be a regular non-symlink file.")
+    if stat.S_IMODE(expected_path.stat().st_mode) & 0o077:
+        raise SystemExit("Expected-signal manifest file must not be group/world accessible.")
+    if expected_path.parent.stat().st_mode & 0o077:
+        raise SystemExit("Expected-signal manifest directory must not be group/world accessible.")
     try:
-        with open(args.expected_signals, "r", encoding="utf-8") as handle:
+        with open(expected_path, "r", encoding="utf-8") as handle:
             expected_signals = json.load(handle)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Unable to read expected-signal manifest: {exc}") from exc
