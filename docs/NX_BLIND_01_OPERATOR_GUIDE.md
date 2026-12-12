@@ -40,7 +40,11 @@ Use one seed for split selection and another for order scheduling. Freeze and ti
 Generate the split and the two phase schedules:
 
 ```bash
-python tools/nx_blind_01.py --split-seed "PUBLIC_SPLIT_SEED" --order-seed "PUBLIC_ORDER_SEED"
+mkdir -p /secure/local/path
+chmod 700 /secure/local/path
+umask 077
+python tools/nx_blind_01.py --split-seed "PUBLIC_SPLIT_SEED" --order-seed "PUBLIC_ORDER_SEED" > /secure/local/path/sender-schedule.json
+chmod 600 /secure/local/path/sender-schedule.json
 ```
 
 The output contains:
@@ -49,7 +53,7 @@ The output contains:
 - 32 training presentations with `TRN-01`–`TRN-32` IDs and 32 test presentations with `TST-01`–`TST-32` IDs;
 - exactly two AB and two BA orders for each meaning within its phase.
 
-Keep the generated schedule available to the sender operator. The receiver should see only the next authorized presentation, not the private sender worksheet.
+Keep the generated schedule available to the sender operator in a private directory. The receiver should see only the next authorized presentation, not the private sender worksheet.
 
 ## 2. Generate the private mapping and commitment
 
@@ -61,7 +65,7 @@ python tools/generate_nx_blind_mapping.py \
   --manifest-output "./public-mapping-commitment.json"
 ```
 
-The mapping file is created with owner-only permissions (0600) on supported POSIX systems. The separate manifest contains the SHA-256 digest, canonical byte length, canonicalization description, and generation method; it does not contain the mapping itself. Before the first signal, timestamp the exact private mapping file locally with OpenTimestamps and verify the proof. Publish only the manifest and approved proof reference, never the mapping file.
+The mapping file is created with owner-only permissions (0600) on supported POSIX systems. Its immediate parent directory must also be private (no group/world permissions); the generator fails closed if the chosen directory is too open. The separate manifest contains the SHA-256 digest, canonical byte length, canonicalization description, and generation method; it does not contain the mapping itself. Before the first signal, timestamp the exact private mapping file locally with OpenTimestamps and verify the proof. Publish only the manifest and approved proof reference, never the mapping file.
 
 Before using the mapping:
 1. Verify the private file is readable only by the sender operator.
@@ -91,24 +95,38 @@ For each of the eight held-out meanings:
 
 The receiver must predict an ordered pair `(Ai, Bj)` from the 16 possible meanings for every test presentation. It must also provide a confidence rating using the scale frozen in the protocol.
 
-## 5. Prediction lock
+## 5. Prepare the private expected-signal manifest
+
+After the private mapping is generated and the sender schedule is frozen, create a private manifest containing only the expected test trial IDs and exact raw token pairs:
+
+```bash
+python tools/export_expected_signals.py \\
+  --schedule "/secure/local/path/sender-schedule.json" \\
+  --mapping "/secure/local/path/neuralex-private-mapping.json" \\
+  --output "/secure/local/path/expected-signals.json" \\
+  --run-id "UNIQUE_RUN_ID"
+```
+
+The exporter verifies that the schedule and mapping files and their parent directory are private. The manifest contains no meaning labels or mapping values. Keep it with the sender/auditor; never give it to the receiver.
+
+## 6. Prediction lock
 
 Before revealing the mapping or any test labels:
 1. Export all 32 receiver predictions, trial IDs, confidence ratings, and UTC timestamps to the receiver CSV template.
 2. Create a canonical lock file and private receipt with the offline validator:
 
    ```bash
-   python tools/lock_predictions.py --input receiver-predictions.csv --output receiver-predictions.json --receipt prediction-lock.json --run-id "UNIQUE_RUN_ID"
+   python tools/lock_predictions.py --input receiver-predictions.csv --output receiver-predictions.json --receipt prediction-lock.json --run-id "UNIQUE_RUN_ID" --expected-signals "/secure/local/path/expected-signals.json"
    ```
 
-3. The tool checks the 32-row count, unique trial IDs, token inventory, ordered A/B predictions, confidence range, UTC timestamps, and run ID. It creates a canonical JSON file and a SHA-256 receipt without overwriting existing files.
+3. The tool checks the 32-row count, exact `TST-01`–`TST-32` trial-ID set, unique IDs, allowed CSV columns, token inventory, ordered A/B predictions, confidence range, UTC timestamps, run ID, and each raw token pair against the sender-side expected-signal manifest. The receipt records whether this schedule comparison was performed and, when supplied, the SHA-256 digest and canonical byte length of the expected-signal manifest. It creates a canonical JSON file and a SHA-256 receipt without overwriting existing files. The output and receipt directories must also be private (no group/world permissions); the tool fails closed if they are too open.
 4. Timestamp the exact `receiver-predictions.json` file with OpenTimestamps and wait until its proof verifies successfully against a Bitcoin block.
 5. Publish or otherwise independently timestamp the digest and record the exact lock time and proof reference.
 6. Preserve the original CSV, canonical JSON, receipt, and `.ots` proof unchanged.
 
 Do not reveal the mapping until the lock receipt is recorded and the timestamp proof is independently verifiable. A digest without a completed timestamp proof is weaker evidence of when the predictions were fixed; document the actual mechanism used.
 
-## 6. Reveal and scoring
+## 7. Reveal and scoring
 
 After lock:
 1. Reveal the private mapping and mapping canonical bytes to the independent auditor.

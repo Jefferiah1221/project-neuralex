@@ -25,7 +25,7 @@ def make_rows(run_id="demo-run", count=32):
     for index in range(count):
         rows.append({
             "run_id": run_id,
-            "trial_id": f"trial-{index + 1:02d}",
+            "trial_id": f"TST-{index + 1:02d}",
             "token_1": symbols[index % 8],
             "token_2": symbols[(index + 1) % 8],
             "predicted_A_value": f"A{(index % 4) + 1}",
@@ -45,6 +45,17 @@ def write_csv(path, rows):
         writer = csv.DictWriter(handle, fieldnames=FIELDNAMES)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def make_expected_signals(run_id="demo-run", rows=None):
+    rows = rows if rows is not None else make_rows(run_id)
+    return {
+        "run_id": run_id,
+        "signals": [
+            {"trial_id": row["trial_id"], "signal": [row["token_1"], row["token_2"]]}
+            for row in rows
+        ],
+    }
 
 
 class TestPredictionLock(unittest.TestCase):
@@ -81,6 +92,94 @@ class TestPredictionLock(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected exactly 32"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_locks_only_when_raw_signals_match_sender_schedule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            rows = make_rows()
+            source = root / "receiver.csv"
+            write_csv(source, rows)
+            receipt, _, _ = lock.create_prediction_lock(
+                source, root / "predictions.json", root / "receipt.json",
+                "demo-run", expected_signals=make_expected_signals(rows=rows)
+            )
+            self.assertTrue(receipt["signal_schedule_verified"])
+            expected_bytes = json.dumps(
+                make_expected_signals(rows=rows), sort_keys=True,
+                separators=(",", ":"), ensure_ascii=False,
+            ).encode("utf-8")
+            self.assertEqual(
+                receipt["expected_signal_manifest_sha256"],
+                hashlib.sha256(expected_bytes).hexdigest(),
+            )
+            self.assertEqual(
+                receipt["expected_signal_manifest_canonical_byte_length"],
+                len(expected_bytes),
+            )
+
+    def test_rejects_trial_with_signal_not_in_sender_schedule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            rows = make_rows()
+            source = root / "receiver.csv"
+            write_csv(source, rows)
+            expected = make_expected_signals(rows=rows)
+            expected["signals"][0]["signal"] = ["○", "◇"]
+            with self.assertRaisesRegex(ValueError, "does not match sender schedule"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json",
+                    "demo-run", expected_signals=expected
+                )
+
+    def test_rejects_wrong_but_unique_trial_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            rows = make_rows()
+            rows[0]["trial_id"] = "fake-trial-01"
+            write_csv(source, rows)
+            with self.assertRaisesRegex(ValueError, "do not match the frozen test schedule"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_rejects_unexpected_header_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            rows = make_rows()
+            with open(source, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=FIELDNAMES + ["private_answer_key"])
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "unexpected columns"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_rejects_duplicate_header_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            with open(source, "w", encoding="utf-8", newline="") as handle:
+                handle.write(",".join(FIELDNAMES + ["run_id"]) + "\n")
+            with self.assertRaisesRegex(ValueError, "duplicate column names"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_private_lock_requires_private_parent_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            public_dir = root / "public"
+            public_dir.mkdir(mode=0o755)
+            source = root / "receiver.csv"
+            write_csv(source, make_rows())
+            with self.assertRaisesRegex(PermissionError, "group/world accessible"):
+                lock.create_prediction_lock(
+                    source, public_dir / "predictions.json",
+                    public_dir / "receipt.json", "demo-run"
                 )
 
     def test_rejects_duplicate_trial_ids(self):
