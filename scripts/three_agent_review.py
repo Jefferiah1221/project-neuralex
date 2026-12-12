@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -26,21 +27,44 @@ def protocol_context():
         path = ROOT / rel
         if path.is_file():
             content = path.read_text(encoding="utf-8")
-            parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
+            parts.append(f"\\n\\n===== {rel} =====\\n{content[:18000]}")
     if not parts:
         raise RuntimeError(f"No protocol files found under {ROOT}")
-    return "\n".join(parts)[:65000]
+    return "\\n".join(parts)[:65000]
 
-def http_json(url, headers, payload=None, timeout=120):
+def http_json(url, headers, payload=None, timeout=120, retries=0):
+    """Make one JSON request, optionally retrying explicitly transient HTTP failures.
+
+    Retries are opt-in so non-idempotent GitHub comment creation is never repeated
+    automatically. Gemini generation requests opt in with a small bounded retry.
+    """
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers=headers, method="GET" if payload is None else "POST")
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:3000]
-        safe_url = url.split("?", 1)[0]
-        raise RuntimeError(f"HTTP {exc.code} from {safe_url}: {detail}") from exc
+    retryable_statuses = {408, 429, 500, 502, 503, 504}
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:3000]
+            safe_url = url.split("?", 1)[0]
+            if exc.code not in retryable_statuses or attempt >= retries:
+                raise RuntimeError(f"HTTP {exc.code} from {safe_url}: {detail}") from exc
+
+            # Respect a numeric Retry-After value when provided; otherwise use
+            # bounded exponential backoff (2, 4, 8 seconds by default).
+            retry_after = exc.headers.get("Retry-After", "")
+            try:
+                delay = min(30, max(1, int(retry_after)))
+            except (TypeError, ValueError):
+                delay = min(30, 2 ** (attempt + 1))
+            print(
+                f"Transient HTTP {exc.code}; retrying request "
+                f"({attempt + 1}/{retries}) after {delay}s.",
+                file=sys.stderr,
+                flush=True,
+            )
+            time.sleep(delay)
 
 def build_prompt(agent, context):
     role = (
@@ -48,8 +72,8 @@ def build_prompt(agent, context):
         if agent == "Grok" else
         "You are Gemini acting as an independent technical and statistical verifier. Reproduce calculations, inspect implementation logic, and identify testable gaps."
     )
-    return f"""{role}
-
+    return f""" {role}
+    
 Project NEURALEX task: independently review NX-BLIND-01 Revision 3 before reading any other agent's review.
 Use only the public repository material included below. Do not claim to have run code or tests unless you actually can from the supplied text; state what you could and could not verify.
 
@@ -83,6 +107,7 @@ def call_gemini(prompt):
         url, {"Content-Type": "application/json", "x-goog-api-key": key},
         {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
          "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4500}},
+        retries=3,
     )
     text = "".join(p.get("text", "") for p in result["candidates"][0]["content"]["parts"])
     return text, model
@@ -120,12 +145,12 @@ def main():
         if not review.strip():
             raise RuntimeError(f"{agent} returned an empty review")
         comment = (
-            f"## Automated independent review — {agent}\n\n"
-            f"- Model: `{model}`\n"
-            f"- Source: public NEURALEX protocol files checked out by this workflow\n"
-            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\n\n"
+            f"## Automated independent review — {agent}\\n\\n"
+            f"- Model: `{model}`\\n"
+            f"- Source: public NEURALEX protocol files checked out by this workflow\\n"
+            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\\n\\n"
             f"> This is an API-generated review, not a human review. It is not proof of correctness. "
-            f"Claims about tests are limited to what the model explicitly reports.\n\n"
+            f"Claims about tests are limited to what the model explicitly reports.\\n\\n"
             f"{review.strip()}"
         )
         post_issue_comment(issue, comment)
