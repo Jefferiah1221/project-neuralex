@@ -4,7 +4,7 @@ This workflow lets Grok and Gemini independently review the public NX-BLIND-01 p
 
 ## Important cost and control defaults
 
-- The workflow is **disabled by default**. It does nothing until the repository variable `NEAURALEX_ENABLE_PAID_AGENTS` is set to `true`.
+- The workflow is **disabled by default**. It does nothing until the repository variable `NEURALEX_ENABLE_PAID_AGENTS` is set to `true`.
 - Once enabled, it calls the xAI and Google Gemini APIs once per day. Those API calls may incur charges under the respective provider accounts. Set provider-side budgets/usage limits before enabling.
 - No API keys are stored in the repository. Never commit keys or paste them into GitHub issues, code, or chat.
 - The workflow only reads public protocol files and posts review comments to issues #7 and #8. It cannot merge PRs, alter permissions, run experiments, or access private prompts.
@@ -18,7 +18,7 @@ This workflow lets Grok and Gemini independently review the public NX-BLIND-01 p
    - `XAI_API_KEY`
    - `GEMINI_API_KEY`
 4. Under **Settings → Secrets and variables → Actions → Variables**, add:
-   - Name: `NEAURALEX_ENABLE_PAID_AGENTS`
+   - Name: `NEURALEX_ENABLE_PAID_AGENTS`
    - Value: `true`
 5. Open **Actions → Three-agent independent reviews → Run workflow** for the first run. The workflow also has a daily schedule at 14:00 UTC.
 
