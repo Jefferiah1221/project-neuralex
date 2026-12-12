@@ -47,7 +47,8 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [ ] Agree on participant consent, data retention, and publication scope.
 - [x] Draft a prediction-lock receipt template and data-separation schema.
 - [x] Document OpenTimestamps proof generation/verification and OSF preregistration as no-capital options.
-- [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
+- [x] Unit-test the prediction-lock utility with a synthetic 32-row CSV and private output files.
+- [ ] Test the OpenTimestamps workflow on a non-sensitive synthetic file and verify the completed proof.
 - [x] Prepare sender, receiver-prediction, and deviation log templates.
 - [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).
 - [ ] Test the CSV trial log and prediction-lock timestamp procedure using synthetic data.
