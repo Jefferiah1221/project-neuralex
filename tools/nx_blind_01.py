@@ -138,11 +138,19 @@ def build_signal(symbol_to_value, meaning, order):
 def create_phase_schedules(split_seed, order_seed):
     """Return public split details and separately randomized training/test schedules."""
     split = select_split(split_seed)
-    training_schedule = make_order_schedule(
+    training_rows = make_order_schedule(
         f"{order_seed}|training", split["training_indices"]
     )
-    test_schedule = make_order_schedule(
+    test_rows = make_order_schedule(
         f"{order_seed}|test", split["held_out_indices"]
+    )
+    training_schedule = tuple(
+        {**row, "phase": "training", "trial_id": f"TRN-{index:02d}"}
+        for index, row in enumerate(training_rows, start=1)
+    )
+    test_schedule = tuple(
+        {**row, "phase": "test", "trial_id": f"TST-{index:02d}"}
+        for index, row in enumerate(test_rows, start=1)
     )
     return {
         "split": split,
