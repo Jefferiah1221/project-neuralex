@@ -62,7 +62,7 @@ def create_mapping_files(mapping_path, manifest_path):
         "mapping_generation": "Python secrets.SystemRandom backed by operating-system randomness",
         "mapping_revealed": False,
     }
-    manifest_bytes = (json.dumps(manifest, sort_keys=True, indent=2) + "\\n").encode("utf-8")
+    manifest_bytes = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode("utf-8")
 
     private_path = write_exclusive(mapping_path, canonical_bytes, 0o600)
     try:
