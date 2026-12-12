@@ -2,7 +2,7 @@
 
 **Status:** Revised proposed pilot — not run, preregistered, or validated.  
 **Branch:** NX-LANG  
-**Revision:** 2, incorporating independent methods review.  
+**Revision:** 3, incorporating cross-review refinements.  
 **Primary question:** Can a receiver learn token-to-attribute mappings from labeled examples and use them to decode previously unseen combinations of familiar attributes?
 
 ## 1. Scope and claim boundary
@@ -18,7 +18,7 @@ A positive result would support only the narrow claim that this receiver, under 
 - A meaning is an ordered pair (Ai, Bj), giving 16 possible meanings.
 - The signal contains exactly two distinct opaque symbols.
 - The sender privately assigns four of eight symbols one-to-one to A1–A4 and the remaining four one-to-one to B1–B4.
-- Each signal contains one A-symbol and one B-symbol. **Their order is independently randomized for every presentation**, so first-position/second-position shortcuts cannot solve the task.
+- Each signal contains one A-symbol and one B-symbol. For each meaning's four presentations, assign exactly two presentations to A-then-B order and two to B-then-A order, with the order of those four assignments randomized. This balances order within every meaning and prevents a fixed-position shortcut without relying on chance balance.
 - Use a fixed, published inventory of eight visually distinguishable but semantically uninformative symbols. Avoid symbols that resemble A/B labels, numbers, or natural-language abbreviations.
 
 The receiver is told the 4 × 4 task space and that each signal contains one token for each attribute, but is not told which symbols belong to which attribute or the private token mapping. The receiver can infer token roles and values only from labeled training examples. This makes the test a test of learning a compositional code, rather than a test of discovering a hidden channel format.
@@ -27,20 +27,20 @@ The receiver is told the 4 × 4 task space and that each signal contains one tok
 
 The 16 possible meaning pairs form the edges of a complete 4-by-4 bipartite graph, with A-values on one side and B-values on the other.
 
-Generate candidate training splits by enumerating all 8-edge subsets in lexicographic order. Retain only splits for which:
+Order the 16 edges as (A1,B1), (A1,B2), …, (A1,B4), (A2,B1), …, (A4,B4), i.e. A-value first and B-value second, each in ascending numeric order. Represent each 8-edge subset as the increasing 8-tuple of its edge indices (using zero-based indices 0–15 in that edge order). Enumerate all such tuples in ordinary lexicographic order, then retain only splits for which:
 
 1. Every A-value occurs in exactly two training pairs.
 2. Every B-value occurs in exactly two training pairs.
 3. The training graph is connected.
 4. The complementary eight held-out pairs also form a connected graph.
 
-There are 72 qualifying splits under this rule. Before data collection, publish a split seed and select one candidate by computing SHA-256 over the UTF-8 string `NX-BLIND-01|split|<seed>`, interpreting the digest as an unsigned big-endian integer, and taking the remainder modulo 72. Use zero-based indexing into the lexicographically ordered qualifying list. Publish the selected split before any exchange.
+There are 72 qualifying splits under this rule (the qualifying sets are precisely the 8-cycles; their complements are also connected 8-cycles). Before data collection, publish a split seed and select one candidate by computing SHA-256 over the UTF-8 string `NX-BLIND-01|split|<seed>`, interpreting the digest as an unsigned big-endian integer, and taking the remainder modulo 72. Use zero-based indexing into the qualifying list, which inherits the lexicographic order defined above. This modulo operation has a mathematically nonzero but negligible bias because 72 does not divide 2^256; disclose this limitation rather than describing selection as perfectly uniform. Publish the selected split before any exchange.
 
 This balances exposure to every component value and prevents a split in which the training or held-out set breaks into disconnected subproblems. The split seed is public; it does not reveal the sender's private symbol mapping.
 
 ## 4. Mapping generation and commitment
 
-Before training, the sender generates a uniformly random assignment of the eight opaque symbols to the eight attribute values, with the four A-symbols and four B-symbols determined by that assignment. Use a cryptographically secure random generator where available. Record the algorithm, software version, and mapping-generation seed or commitment procedure.
+Before training, the sender generates a uniformly random bijection between the eight opaque symbols and the eight attribute values, thereby assigning four symbols to A-values and four to B-values. Use a cryptographically secure random generator. Record the algorithm and software version. If a seed is used to generate the mapping, publish a SHA-256 commitment to the exact seed bytes before generating or using the mapping, keep the seed secret until predictions are locked, and reveal it afterward; otherwise document the random-generation and commitment procedure sufficiently for an auditor to understand what was and was not independently verifiable.
 
 Canonicalize the mapping as UTF-8 JSON with sorted keys, compact separators, and non-finite values prohibited. Compute SHA-256 over the exact canonical bytes. Publish the digest and byte length before the first signal, but keep the mapping and any secret seed private until all receiver predictions are locked. After lock, reveal the mapping and canonical bytes so an independent reviewer can recompute the digest.
 
@@ -50,7 +50,7 @@ The commitment proves only that the revealed bytes match the earlier commitment.
 
 Use separate sender and receiver operators. They must use fresh, isolated model sessions with no shared conversation history, persistent memory, shared system prompt, or cross-session state. The receiver operator must not have access to the private mapping, secret seed, held-out labels, or sender-side notes. The sender operator must not see receiver predictions before they are locked.
 
-Record model/provider and interface or API mode when voluntarily and reliably available. If both agents use the same model family, describe them as isolated instances, not independent model families. Do not claim independence beyond what can be operationally checked. Record the operators' roles, session creation, and any deviations without publishing private prompts or hidden reasoning.
+Record model/provider and interface or API mode when voluntarily and reliably available. If both agents use the same model family, describe them as isolated instances, not independent model families. Operational isolation does not eliminate shared training data, architectural priors, or common inductive biases between same-family instances; these remain interpretive confounds. Do not claim independence beyond what can be operationally checked. Record the operators' roles, session creation, and any deviations without publishing private prompts or hidden reasoning.
 
 Only the agreed task instructions and public channel messages may pass between sender and receiver. Do not use account sharing, hidden prompt extraction, private chain-of-thought, or unauthorized access.
 
@@ -58,8 +58,8 @@ Only the agreed task instructions and public channel messages may pass between s
 
 1. Publish the protocol version, split seed, selected training/held-out split, scoring rule, fixed trial counts, and stopping/exclusion rules.
 2. Publish the protocol commitment and mapping commitment before the first training signal.
-3. Send 32 labeled training presentations: four presentations for each of the eight training meanings. Randomize presentation order. For every presentation, independently randomize the order of the two symbols.
-4. Send 32 unlabeled test presentations: four presentations for each of the eight held-out meanings. Randomize the presentation order and independently randomize symbol order on every presentation.
+3. Send 32 labeled training presentations: four presentations for each of the eight training meanings. Randomize presentation order. Within each meaning, randomly assign exactly two of its four presentations to A-then-B order and the other two to B-then-A order.
+4. Send 32 unlabeled test presentations: four presentations for each of the eight held-out meanings. Randomize presentation order. Apply the same within-meaning order balance: exactly two A-then-B and two B-then-A presentations for each held-out meaning, with assignment randomized independently of training.
 5. The receiver submits one exact (Ai, Bj) prediction and a confidence rating for every test presentation. The receiver may use only the published 16-meaning task space and information received in the authorized exchange. The receiver must not be told the held-out list or mapping.
 6. Timestamp and lock all 32 predictions before revealing the mapping or held-out labels.
 7. Reveal the mapping and held-out labels; recompute the mapping digest independently and score the locked predictions.
@@ -78,13 +78,13 @@ The eight held-out meanings are the independent meaning-type units. Four repeats
 - Within-meaning consistency across the four repeats.
 - Confidence ratings, reported descriptively without post-hoc calibration claims.
 
-**Baselines:** If the receiver knows the 4 × 4 task space and can infer that the held-out set is the complement of the labeled training set, uniform guessing among the eight held-out meanings has exact-match probability 1/8 (12.5%). If the receiver is not given or cannot infer the candidate held-out set and guesses among all 16 meanings, the baseline is 1/16 (6.25%). State which information the receiver actually had and report both reference values with their assumptions. Also report majority-class and simple memorization baselines where applicable.
+**Baselines:** Because the receiver is told the complete 4 × 4 task space and sees the eight labeled training meanings, the receiver can infer that the held-out set is the complement. Therefore, **1/8 (12.5%) is the primary uniform exact-guess baseline** among the eight possible held-out meanings. Report 1/16 (6.25%) only as a secondary reference for a receiver that does not know or cannot infer the candidate held-out set. Also report majority-class and simple memorization baselines where applicable.
 
 **Pilot inference:** This first eight-meaning pilot is descriptive and exploratory. Do not use a row-level binomial test or treat 32 repeats as independent observations. Do not report a permutation p-value as confirmatory evidence. With only eight held-out meaning types and one sender/receiver pair, inferential power and generalizability are inadequate. A screening result of at least seven of eight held-out meanings correct by majority vote may be used as a predeclared reason to attempt independent replication, not as proof or a population-level significance claim. Report every result, including null or failed outcomes.
 
 ## 8. Controls and follow-up experiments
 
-- **Order robustness:** The two symbols' order is randomized independently for every presentation; report performance by order.
+- **Order robustness:** Each meaning has exactly two presentations in each symbol order; report performance by order.
 - **Label control:** In a separate control run, shuffle training labels while preserving their frequency, using a newly generated mapping and a fresh receiver session.
 - **Mapping control:** Repeat with a new random mapping and a new split; do not retroactively alter or repair a completed trial.
 - **English reference:** An equivalent task using transparent English labels may be run separately as a task-comprehension reference, not pooled with the opaque-code result.
