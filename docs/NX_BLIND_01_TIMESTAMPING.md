@@ -41,7 +41,9 @@ Do not treat a pending calendar response as a completed blockchain timestamp. Wa
 
 ### Browser workflow
 
-The OpenTimestamps website also provides an in-browser stamper and verifier. It calculates the hash in the browser and offers a proof file. Keep the original file private when stamping a private mapping or prediction file. Download the proof and verify it before relying on it.
+The OpenTimestamps website also provides an in-browser stamper and verifier. It calculates the hash in the browser and offers a proof file. This is the simplest route on a phone or computer without a local Bitcoin node. Keep the original file private when stamping a private mapping or prediction file. Download the proof and verify it before relying on it.
+
+The command-line client documentation notes that full Bitcoin verification may require access to a local Bitcoin Core node (or another supported independent verification method). Do not assume the CLI verification command will work on every device. Use the browser verifier or arrange independent verification before the reveal.
 
 ### Privacy and limitations
 
