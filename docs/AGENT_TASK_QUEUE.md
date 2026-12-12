@@ -59,7 +59,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Receiver packet and Rosetta entry schemas plus synthetic example.
 - Agent isolation threat model.
 - Offline NX-AI-01 sender → isolated receiver → prediction lock → auditor harness.
-- Two algorithmically distinct baseline decoders, each in a separate unprivileged process and Linux network namespace; separate prediction locks verified before comparison.
+- Two algorithmically distinct baseline decoders, each in a separate unprivileged Docker container with no network, read-only root, separate read-only input and writable output mounts, bounded resources, and recorded image ID; separate prediction locks verified before comparison.
 - Resource limits for CPU, address space, process count, file size, open files, and core dumps; receiver-private TMPDIR.
 - Private-file access probe, no-training and shuffled-label controls, cross-seed decoder agreement, tamper detection, and write-once prediction locks.
 - PR #15 adds exact test-ID validation, private sender-side expected-signal manifests, and raw token-pair matching before prediction locking.
