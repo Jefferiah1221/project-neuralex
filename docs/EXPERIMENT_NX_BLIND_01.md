@@ -31,22 +31,27 @@ The sender privately generates a one-to-one mapping from the eight symbols to th
 5. Receiver returns one exact pair prediction and a confidence score for every test signal. Answers are timestamped and locked before the mapping or held-out labels are revealed.
 6. Reveal the mapping and held-out labels. Independently recompute the mapping digest and score the locked answers.
 
+The eight held-out meaning pairs, not the 32 repeated presentations, are the primary independent test units. The four presentations per pair assess within-pair consistency; they must not be counted as 32 independent meaning types.
+
 The receiver must not receive the private mapping, test labels, or answer key before lock. Record all prompts/instructions exchanged through the authorized public channel so accidental leakage can be audited; do not collect private prompts or hidden reasoning.
 
 ## 4. Outcomes and analysis
 
-Primary outcome: exact-match accuracy over the 32 held-out signals.
+Primary outcome: for each of the eight held-out meaning pairs, the proportion of its four presentations decoded exactly. Report the eight pair-level proportions and their unweighted mean. Also report the number of held-out pairs decoded correctly on at least three of four presentations.
 
 Secondary outcomes:
+- Overall exact-match accuracy across all 32 presentations.
 - Per-attribute accuracy for A and B.
 - Confusion matrix over the 16 meanings.
 - Accuracy by repeated presentation and order.
 - Confidence calibration, reported descriptively.
 - Mutual information between predicted and true labels, with method and uncertainty interval specified before analysis.
 
-The random exact-guess baseline is 1/16 (6.25%) if all 16 meanings are equally likely. Because test examples repeat each of eight held-out meanings equally, also report the appropriate balanced baseline and compare against a preregistered permutation/shuffled-label control. Do not treat the nominal baseline alone as a significance test.
+Because only eight of the 16 meanings are held out, the uniform random exact-guess baseline over the test set is 1/8 (12.5%), not 1/16. Report this baseline and the 1/16 full-space reference only if clearly labeled as a different task. Also report a majority-class baseline if the realized test labels are not balanced.
 
-**Proposed exploratory success threshold:** at least 80% exact-match accuracy on the held-out set, plus a prespecified statistical comparison against the permutation control. This threshold is a screening criterion, not proof of a general-purpose language.
+Use a prespecified permutation test that respects the eight held-out meaning-pair clusters. Do not shuffle individual repeated rows as if they were independent. Specify the number of permutations, statistic, and random seed before unblinding. With only eight held-out pairs, inferential power is limited; treat this as a pilot and avoid broad claims.
+
+**Proposed exploratory screening criterion:** at least seven of eight held-out pairs must have three or more of their four presentations decoded exactly, and the cluster-aware permutation result must meet the preregistered threshold. This is a pilot screening rule, not proof of a general-purpose language. Report the full pair-level results regardless of whether the criterion is met.
 
 ## 5. Controls
 
