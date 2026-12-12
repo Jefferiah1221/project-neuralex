@@ -11,52 +11,60 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 
 ## Priority queue
 
-### P0 — Build an offline AI-agent harness
-**Task:** Implement mock sender, receiver, and auditor adapters that exercise the blind-decoding flow without network access.
-- Use the receiver packet contract in `schemas/receiver-packet.schema.json`.
-- Ensure the receiver cannot access the private mapping, sender prompt, or answer key through its supplied input.
-- Add tests for leakage attempts through unexpected fields, prompts, files, environment, logs, and shared state; document which boundaries are structurally enforced versus only audited.
-- Include no-training and shuffled-label controls in fixture design.
-- Require prediction locking before reveal and keep raw predictions immutable.
-- Deliver: reproducible offline tests and a sample synthetic run clearly labeled as plumbing-only.
-- Guardrail: no live model API calls, paid services, real trial, or public dataset release.
+### P0 — Strengthen process-level receiver isolation
+**Task:** Move receiver execution from the shared Python process into a restricted subprocess.
+- Run under a dedicated unprivileged identity or container where supported.
+- Supply only a read-only receiver packet and a minimal allowlisted environment.
+- Do not mount sender mapping, answer key, sender prompts, or auditor artifacts into the receiver environment.
+- Disable network access by default and prevent writes outside a dedicated output directory.
+- Add adversarial tests for path traversal, environment leakage, unexpected packet fields, stdout/stderr leakage, and altered prediction files.
+- Document platform-specific limits; do not call a subprocess a secure sandbox unless the operating-system boundary is actually enforced.
 
-### P1 — AI-native protocol design (NX-AI-01)
-**Task:** Draft a versioned AI-agent blind-decoding protocol rather than silently repurposing NX-BLIND-01.
-- Define task space, sender/receiver separation, training/test split, receiver knowledge, scoring unit, baselines, and sample-size limitations.
-- Specify model/provider/version, prompt version, decoding settings, context reset, and cross-family replication requirements.
-- Define controls for shared priors, prompt leakage, memorization, instruction-following, and side channels.
-- Deliver: protocol draft and preregistration-ready analysis plan, without submitting it.
+### P1 — Add a second independent baseline decoder
+**Task:** Implement a decoder with a different inference strategy and compare predictions on the same held-out synthetic cases.
+- Do not expose private mapping or answer key to either receiver.
+- Preserve separate prediction locks and compare only after both locks verify.
+- Include no-training, shuffled-label, and order-permutation controls.
+- Keep baseline results clearly distinct from live model results.
 
-### P1 — Rosetta knowledge-base validation
-**Task:** Validate the JSON Schema and synthetic example, then add automated offline validation tests.
-- Store raw signal references, context, model identities, candidate function, evidence, functional translation, confidence, alternatives, replication, provenance, and status.
-- Keep hypothesis, decoded, replicated, and translated states distinct.
-- Deliver: schema validation tests and additional synthetic fixtures.
+### P1 — Validate Rosetta records automatically
+**Task:** Add offline tests for the Rosetta JSON Schema and synthetic example.
+- Validate required fields, enumerations, types, confidence ranges, hashes, and date-time fields.
+- Reject unknown fields and malformed records.
+- Use a vetted schema validator only if dependency policy allows; otherwise document the standard-library structural validation.
+
+### P1 — Draft NX-AI-01 preregistration-ready protocol
+**Task:** Define the future live AI-agent experiment without launching it.
+- Specify sender, receiver, auditor, provider/model metadata, prompts, decoding settings, context reset, training/test split, scoring unit, and baseline.
+- Define controls for shared priors, prompt leakage, memorization, ordinary instruction-following, and side channels.
+- Define cross-family replication and sample-size limitations.
+- Do not submit or timestamp the draft.
 
 ### P1 — Independent protocol review readiness
-**Task:** Prepare a reviewer-friendly technical checklist and map each NX-BLIND-01 claim to the exact implementation/test that supports it.
+**Task:** Map each NX-BLIND-01 claim to the exact implementation/test that supports it.
 - Include split count/connectivity, token-role identifiability, order balance, candidate-set inference, tie handling, chance baseline, hash selection, commitment canonicalization, and prediction-lock sequence.
-- Track outstanding reviews represented by issues #7 (Grok) and #8 (Gemini); do not call either API or claim a review is complete.
+- Track issues #7 (Grok) and #8 (Gemini); do not call either API or claim a review is complete.
 
 ### P2 — Machine-native signal inventory
 **Task:** Create a taxonomy and capture schema for tokens, structured payloads, numerical representations, timing, tool/action traces, and authorized multimodal outputs.
 - Distinguish observable signals from inaccessible private model internals.
 - Document provenance, normalization, and likely confounds.
-- Deliver: signal taxonomy and offline validation tests.
 
 ### P2 — Synthetic timing-signal test design
 **Task:** Draft a non-executing design note for NX-TEMP that separates candidate temporal information from ordinary latency, scheduling, buffering, workload, and jitter.
 - Define observable variables, controls, null models, and receiver-response criteria.
 - Do not run timing experiments or collect live traces.
 
-### P2 — Repository onboarding and maintenance
-**Task:** Review README links, contribution guidance, status documents, and task labels for consistency.
-- Correct broken paths and stale claims only when verified.
-- Add contributor setup and offline test instructions if missing.
+## Completed in this draft PR
+- AI-first architecture and agent role contracts.
+- Receiver packet and Rosetta entry schemas plus synthetic example.
+- Agent isolation threat model.
+- Offline NX-AI-01 sender → receiver → prediction lock → auditor harness.
+- Deterministic baseline receiver, no-training and shuffled-label controls, tamper detection, and write-once prediction lock.
+- CI integration test added; final pass/fail status must be taken from the current GitHub Actions run.
 
 ## Currently tracked work — do not duplicate
-- Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, and isolation threat model.
+- Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, isolation threat model, and initial offline NX-AI-01 harness.
 - Draft PR #14: offline NX-BLIND-01 synthetic end-to-end rehearsal. Its synthetic oracle knows the mapping and validates plumbing only; it is not an AI receiver.
 - Issue #7: Grok independent adversarial review request. It remains an external review request, not evidence of a completed review.
 - Issue #8: Gemini independent technical/statistical verification request. A previous response was incomplete; do not count it as a completed review or trigger another API call without separate approval.
