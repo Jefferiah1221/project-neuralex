@@ -113,7 +113,7 @@ class TestPredictionLock(unittest.TestCase):
             source = root / "receiver.csv"
             write_csv(source, rows)
             expected = make_expected_signals(rows=rows)
-            expected["signals"][0]["signal"] = ["◇", "○"]
+            expected["signals"][0]["signal"] = ["○", "◇"]
             with self.assertRaisesRegex(ValueError, "does not match sender schedule"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json",
