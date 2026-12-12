@@ -1,36 +1,37 @@
-# NX-AI-01: Offline Agent Laboratory (Draft 0.2)
+# NX-AI-01: Offline Agent Laboratory (Draft 0.3)
 
 ## Purpose
 
-NX-AI-01 is a software rehearsal for a future AI-to-AI blind-decoding experiment. The sender is synthetic and the receiver is a transparent rule-based baseline. It is **not** a live AI experiment and does not establish emergent communication.
+NX-AI-01 is a software rehearsal for a future AI-to-AI blind-decoding experiment. The sender is synthetic and the receivers are two transparent algorithmic baselines. It is **not a live AI experiment** and does not establish emergent communication.
 
 ## Roles and data flow
 
 1. **Sender fixture:** privately chooses an opaque one-to-one token mapping, creates training and held-out messages, and retains the answer key in a caller-owned mode-0700 directory.
-2. **Receiver:** receives a single read-only, allowlisted packet. It runs as the unprivileged `nobody` identity in a fresh Linux network namespace. The sender mapping and answer key are not mounted or copied into the receiver directory.
-3. **Lock service:** after the receiver exits, the parent process writes predictions once and records a SHA-256 receipt.
-4. **Auditor:** verifies the prediction hash and count before reading the private answer key and scoring held-out predictions.
+2. **Receiver packet:** an explicit allowlist containing task instructions, labeled training examples, and unlabeled held-out signals. It contains no sender mapping or answer key.
+3. **Two receivers:** run separately under the unprivileged `nobody` identity in fresh Linux network namespaces. The first uses direct per-token label consistency; the second uses per-occurrence candidate-constraint intersection. Each receives the same read-only packet but runs in a separate process and workspace.
+4. **Prediction locks:** each receiver's predictions are independently written once and hashed. The harness verifies both receipts before comparing the two prediction sets.
+5. **Auditor:** only after both locks verify and the decoders agree does the auditor open the private answer key and score the held-out predictions.
 
-The receiver packet and prediction output are serialized across a process boundary. The parent validates output fields and trial IDs before accepting predictions.
+The two algorithms are independent implementations of the same simple inference principle, not independent AI models and not statistically independent evidence. Their agreement checks implementation diversity, not research replication.
 
 ## Synthetic task
 
 The fixture uses a 4 × 4 attribute space. Eight opaque tokens encode four A-values and four B-values. The eight training combinations form a connected cycle; the remaining eight combinations are held out. Each combination is presented twice, once in each token order, producing 16 training and 16 held-out presentations.
 
-The receiver learns token-to-attribute associations from repeated labeled training edges. Because the training graph is connected and every token recurs across two examples, the baseline can infer the associated attribute and value. It then decodes the held-out unordered token pairs.
+Each token occurs in two labeled training examples. For each occurrence, its possible role/value is either the row's A label or B label. Intersecting these candidate pairs across occurrences identifies one role/value in this deliberately constructed graph. The first baseline instead collects each token's observed labels and finds the axis whose value is constant. The algorithms are coded differently but exploit the same identifiability property of the fixture.
 
-This construction is intentionally simple and transparent. It tests whether the harness preserves the boundary and correctly handles order-invariant composition; it does not claim that an AI system invented or independently learned a new language.
+The receiver is told the 4 × 4 candidate space. This is task metadata, not a hidden mapping; it also means this fixture does not test open-ended discovery of an unknown signal inventory.
 
 ## Run
 
-From the repository root on a Linux environment with passwordless sudo and the `unshare` and `setpriv` utilities:
+From the repository root on Linux with passwordless sudo and the `unshare`, `setpriv`, and `prlimit` utilities:
 
 ```bash
 python scripts/run_nx_ai_lab.py
 python -m unittest tests.test_nx_ai_lab -v
 ```
 
-The runner uses Python standard-library modules plus operating-system isolation utilities already present on the host. It makes no model API calls. The receiver is launched with an empty environment except for a minimal PATH and HOME, using isolated Python mode (`-I -S`). A fresh network namespace is created with `unshare --net`; the receiver identity is dropped to `nobody` with supplementary groups cleared. If these controls cannot be established, the run fails closed—there is no same-process fallback.
+The runner uses Python standard-library modules plus operating-system utilities already present on the host. It makes no model API calls. Each receiver is launched with a minimal environment and isolated Python mode (`-I -S`), a fresh network namespace (`unshare --net`), and dropped to the unprivileged `nobody` identity with supplementary groups cleared. Resource limits include CPU time, address space, process count, file size, open files, and core dumps. `TMPDIR` points to the receiver's own workspace. If prerequisites or isolation fail, the run fails closed—there is no same-process fallback.
 
 Without `--output-dir`, sender-private artifacts are created in a temporary mode-0700 directory and removed at exit. If an output directory is supplied, it is made mode 0700 and private artifacts are mode 0600. Never commit or publicly share that directory.
 
@@ -38,31 +39,33 @@ Without `--output-dir`, sender-private artifacts are created in a temporary mode
 
 - Receiver packet has a strict allowlist; unexpected top-level or row fields are rejected.
 - Receiver sees only a read-only packet and has no mapping or answer-key parameter.
-- Receiver runs under a distinct unprivileged UID; its network namespace is isolated.
+- Both decoders run under a distinct unprivileged UID in separate processes and network namespaces.
 - A dedicated test passes a private sentinel path to the receiver and verifies that it cannot read it.
-- No-training control must abstain on every held-out item.
-- Shuffled-label control must not retain perfect decoding.
-- Prediction file is write-once; receipt hashes exact prediction bytes.
-- Auditor checks the lock before opening the answer key.
-- Parent validates receiver output size, schema shape, unique trial IDs, and exact held-out ID coverage.
+- No-training controls must abstain.
+- Shuffled-label controls must not retain perfect decoding.
+- Both receivers must agree across a range of synthetic sender seeds.
+- Each prediction set is locked separately; comparison occurs only after both lock receipts verify.
+- Auditor checks both locks before opening the answer key.
+- Parent validates receiver output size, field allowlist, decoder identity, unique trial IDs, and exact held-out ID coverage.
 
 ## Security limitations
 
-This is a meaningful OS-level boundary for the synthetic baseline, but **not a complete container or hostile-code sandbox**:
+This is a stronger OS-level boundary for trusted, fixed synthetic code, but **not a complete container or hostile-code sandbox**:
 
-- No mount namespace or chroot is created. The receiver can still read other world-readable host files and repository source.
-- The receiver can write to locations permitted to the unprivileged `nobody` account, including some shared temporary locations. The current worker is trusted, fixed repository code; do not run arbitrary user-supplied code in it.
-- Network isolation applies to this local receiver process. A future hosted-model adapter would need a separately designed, tightly scoped network-egress path to its provider; it must never receive sender-private material.
-- Isolation depends on Linux, correctly configured passwordless sudo, `unshare`, and `setpriv`. It fails closed if these prerequisites are absent.
-- The model provider, model version, prompt, and decoding settings do not yet exist in this synthetic baseline.
+- No mount namespace, chroot, or filesystem remount confinement is created. The receiver can still read other world-readable host files.
+- The unprivileged worker can write to locations permitted to the `nobody` account. The configured `TMPDIR` is private, but this does not block hard-coded writes to other permitted paths.
+- Resource limits are per-process limits and are not a complete cgroup quota or guarantee against all host resource exhaustion.
+- Network isolation applies to these local receiver processes. A future hosted-model adapter needs a separately designed, tightly scoped network-egress path to its provider; it must never receive sender-private material.
+- Isolation depends on Linux, correctly configured passwordless sudo, `unshare`, `setpriv`, and `prlimit`. It fails closed if these prerequisites are absent.
+- The two decoders are not independent AI systems. Both are simple algorithms designed with knowledge of the synthetic task.
 - The synthetic signal convention was deliberately designed by the fixture, not discovered in deployed AI systems.
 
-A schema, prompt omission, or same-process function signature is not proof of isolation. Before using real model adapters, upgrade this to a restricted container or mount namespace with an explicit read-only filesystem, no credentials, bounded resources, auditable network egress, and independently reviewed policy.
+Before using real model adapters or untrusted code, upgrade this to a restricted container or mount namespace with an explicit read-only filesystem, private writable output mount, no credentials, cgroup resource limits, auditable network egress, and independent security review.
 
 ## Next engineering stage
 
-1. Add a second independent baseline decoder and adversarial leakage fixtures.
-2. Validate the Rosetta JSON Schemas and synthetic example automatically.
-3. Add resource limits and stronger filesystem confinement (mount namespace/container).
-4. Draft NX-AI-01 preregistered scoring, model metadata, and cross-family replication requirements.
+1. Add a restricted mount/container boundary and cgroup resource limits.
+2. Add full JSON Schema validation and adversarial malformed-packet tests.
+3. Draft NX-AI-01 preregistered scoring, model metadata, and cross-family replication requirements.
+4. Complete independent adversarial review of the protocol, architecture, and harness.
 5. Only after separate approval, implement opt-in model-provider adapters. They must never run in ordinary CI or unit tests.
