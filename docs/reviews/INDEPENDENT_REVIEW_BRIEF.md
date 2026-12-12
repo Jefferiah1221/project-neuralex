@@ -87,3 +87,6 @@ Return a structured report with:
 8. **Remaining uncertainty:** state explicitly.
 
 Do not return generic praise. Try to falsify the project's claims. If the source or environment is unavailable, say so instead of guessing.
+
+
+Copilot Free Chat fallback prompt: `docs/reviews/COPILOT_FREE_CHAT_REVIEW_PROMPT.md`. The premium Copilot code-review feature is not included in Copilot Free.
