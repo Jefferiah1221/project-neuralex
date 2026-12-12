@@ -20,12 +20,12 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Synthetic Rosetta entry example](examples/rosetta-entry.synthetic.json)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
-- [Research protocol](docs/PROTOCOL.md)
-- [Research status and limitations](docs/STATUS.md)
-- [Provisional dictionary](docs/DICTIONARY.md)
-- [Experiment data schema](docs/DATA_SCHEMA.md)
+- [Research protocol](docs/PROTOCOL.md/PROTOCOL.md)
+- [Research status and limitations](docs/STATUS.md/STATUS.md)
+- [Provisional dictionary](docs/DICTIONARY.md/DICTIONARY.md)
+- [Experiment data schema](docs/DATA_SCHEMA.md/DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](CONTRIBUTING.md/CONTRIBUTING.md)
 
 ## Research branches
 
@@ -62,4 +62,4 @@ Project owner: @Jefferiah1221
 
 ## Status
 
-This is an early-stage research project. The NX-AI-01 code is an offline synthetic harness with a rule-based baseline, not evidence of emergent communication or a live AI-to-AI discovery. No claim of validated commercial outcomes, universal AI language, or AI consciousness is made.
+This is an early-stage research project. The NX-AI-01 code is an offline synthetic harness with two algorithmic baseline decoders, not evidence of emergent communication or a live AI-to-AI discovery. No claim of validated commercial outcomes, universal AI language, or AI consciousness is made.
