@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import secrets
 
-SYMBOLS = ("Q7", "M2", "R9", "V4", "C8", "P3", "T6", "W1")
+SYMBOLS = ("◇", "○", "△", "□", "☆", "⬡", "⊙", "✚")
 VALUES = ("A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4")
 
 
