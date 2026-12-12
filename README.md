@@ -12,6 +12,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 
 - [AI-first Rosetta architecture](docs/AI_FIRST_ROSETTA_ARCHITECTURE.md)
 - [NX-AI-01 offline agent laboratory](docs/NX_AI_01_OFFLINE_LAB.md)
+- [NX-AI-01 preregistration draft (not submitted)](docs/NX_AI_01_PREREGISTRATION_DRAFT.md)
 - [Independent review brief](docs/reviews/INDEPENDENT_REVIEW_BRIEF.md)
 - [Independent review status](docs/reviews/REVIEW_STATUS.md)
 - [ChatGPT static audit and statistical cross-check](docs/reviews/CHATGPT_STATIC_AUDIT.md)
