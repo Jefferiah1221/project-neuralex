@@ -30,6 +30,7 @@ class TestExpectedSignalExport(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             schedule, schedule_path, mapping_path = self._inputs(root)
+            mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
             output = root / "expected-signals.json"
             result = export_expected_signals.export_expected_signals(
                 schedule_path, mapping_path, output, "demo-run"
@@ -45,6 +46,12 @@ class TestExpectedSignalExport(unittest.TestCase):
             )
             self.assertNotIn("mapping", output.read_text(encoding="utf-8"))
             self.assertNotIn("meaning", output.read_text(encoding="utf-8"))
+            actual_by_id = {row["trial_id"]: row["signal"] for row in manifest["signals"]}
+            expected_by_id = {
+                row["trial_id"]: list(nx_blind_01.build_signal(mapping, row["meaning"], row["order"]))
+                for row in schedule["test_schedule"]
+            }
+            self.assertEqual(actual_by_id, expected_by_id)
 
     def test_rejects_world_readable_sender_schedule(self):
         with tempfile.TemporaryDirectory() as directory:
