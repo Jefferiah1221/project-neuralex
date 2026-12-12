@@ -94,12 +94,17 @@ The receiver must predict an ordered pair `(Ai, Bj)` from the 16 possible meanin
 ## 5. Prediction lock
 
 Before revealing the mapping or any test labels:
-1. Export all 32 receiver predictions, trial IDs, confidence ratings, and timestamps.
-2. Check that every planned test trial has exactly one prediction.
-3. Canonicalize the prediction record and calculate its SHA-256 digest.
-4. Timestamp the exact prediction file with OpenTimestamps and wait until its proof verifies successfully against a Bitcoin block.
+1. Export all 32 receiver predictions, trial IDs, confidence ratings, and UTC timestamps to the receiver CSV template.
+2. Create a canonical lock file and private receipt with the offline validator:
+
+   ```bash
+   python tools/lock_predictions.py --input receiver-predictions.csv --output receiver-predictions.json --receipt prediction-lock.json --run-id "UNIQUE_RUN_ID"
+   ```
+
+3. The tool checks the 32-row count, unique trial IDs, token inventory, ordered A/B predictions, confidence range, UTC timestamps, and run ID. It creates a canonical JSON file and a SHA-256 receipt without overwriting existing files.
+4. Timestamp the exact `receiver-predictions.json` file with OpenTimestamps and wait until its proof verifies successfully against a Bitcoin block.
 5. Publish or otherwise independently timestamp the digest and record the exact lock time and proof reference.
-6. Preserve the original prediction file and its `.ots` proof unchanged.
+6. Preserve the original CSV, canonical JSON, receipt, and `.ots` proof unchanged.
 
 Do not reveal the mapping until the lock receipt is recorded and the timestamp proof is independently verifiable. A digest without a completed timestamp proof is weaker evidence of when the predictions were fixed; document the actual mechanism used.
 
