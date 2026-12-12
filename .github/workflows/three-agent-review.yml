@@ -22,7 +22,7 @@ jobs:
       - name: Check out automation
         uses: actions/checkout@v4
 
-      - name: Check out current NX-BLIND-01 review branch
+      - name: Check out current research materials from main
         uses: actions/checkout@v4
         with:
           ref: main
