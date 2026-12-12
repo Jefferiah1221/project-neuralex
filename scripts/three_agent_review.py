@@ -39,6 +39,7 @@ PR13_FILES = [
     "schemas/receiver-packet.schema.json", "schemas/rosetta-entry.schema.json",
     "examples/rosetta-entry.synthetic.json", "tools/nx_ai_lab.py",
     "tools/nx_ai_isolation.py", "tools/nx_ai_receiver_worker.py",
+    "tools/Dockerfile.nx-ai-receiver",
     "tests/test_nx_ai_lab.py", "tests/test_schema_contracts.py",
 ]
 PR14_FILES = [
@@ -132,7 +133,7 @@ Project NEURALEX task: independently review the exact source revisions included 
 Use only the public repository material included below. Do not claim to have run code or tests unless you actually did; state what you could and could not verify. Source group headers include the commit SHA for each reviewed branch.
 
 Review:
-1. PR #13: receiver isolation, UID/GID and network namespace setup, resource limits, workspace permissions, packet/prediction validation, prediction locks, dual-decoder assumptions, schema contracts, and scientific claims.
+1. PR #13: receiver Docker isolation, read-only root and bind mounts, UID/GID, no-network configuration, resource limits, workspace permissions, packet/prediction validation, prediction locks, dual-decoder assumptions, schema contracts, and scientific claims.
 2. PR #14: schedule/split generation, synthetic mapping, commitment, prediction lock, scoring, and the fact that its synthetic oracle knows the mapping.
 3. PR #15: exact trial-ID coverage, expected-signal matching, CSV header allowlist, private artifact directory checks, mapping generator, and failure/cleanup paths.
 4. Main protocol: the claimed 72 qualifying splits, graph degree/connectivity, split selection, token identifiability, four-repeat plurality chance calculation with ties counted incorrect, trial counts, AB/BA balance, commitment canonicalization, lock/reveal, and leakage.
