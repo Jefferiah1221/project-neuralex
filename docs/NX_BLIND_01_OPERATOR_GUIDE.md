@@ -46,7 +46,7 @@ python tools/nx_blind_01.py --split-seed "PUBLIC_SPLIT_SEED" --order-seed "PUBLI
 The output contains:
 - the SHA-256 seed digest and zero-based index into the 72 valid splits;
 - eight training meanings and eight held-out meanings;
-- 32 training presentations and 32 test presentations;
+- 32 training presentations with `TRN-01`–`TRN-32` IDs and 32 test presentations with `TST-01`–`TST-32` IDs;
 - exactly two AB and two BA orders for each meaning within its phase.
 
 Keep the generated schedule available to the sender operator. The receiver should see only the next authorized presentation, not the private sender worksheet.
