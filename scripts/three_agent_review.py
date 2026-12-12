@@ -65,8 +65,10 @@ MIN_REVIEW_CHARACTERS = 700
 
 def protocol_context():
     parts = []
+    loaded_files = 0
 
     def add_group(label, root, files, revision_env):
+        nonlocal loaded_files
         revision = os.environ.get(revision_env, "unknown")
         parts.append(f"\\n\\n===== SOURCE GROUP: {label}; COMMIT: {revision} =====")
         for rel in files:
@@ -74,12 +76,13 @@ def protocol_context():
             if path.is_file():
                 content = path.read_text(encoding="utf-8")
                 parts.append(f"\\n\\n===== {label}/{rel} =====\\n{content[:14000]}")
+                loaded_files += 1
 
     add_group("main-protocol", ROOT, MAIN_FILES, "NEURALEX_MAIN_SHA")
     add_group("PR-13-AI-first", PR13_ROOT, PR13_FILES, "NEURALEX_PR13_SHA")
     add_group("PR-14-synthetic-rehearsal", PR14_ROOT, PR14_FILES, "NEURALEX_PR14_SHA")
     add_group("PR-15-lock-hardening", PR15_ROOT, PR15_FILES, "NEURALEX_PR15_SHA")
-    if not any("=====" in part for part in parts):
+    if loaded_files == 0:
         raise RuntimeError("No review source files found in the selected checkouts")
     return "\\n".join(parts)[:140000]
 
