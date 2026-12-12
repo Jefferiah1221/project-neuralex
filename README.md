@@ -15,12 +15,14 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [NX-AI-01 preregistration draft (not submitted)](docs/NX_AI_01_PREREGISTRATION_DRAFT.md)
 - [Independent review brief](docs/reviews/INDEPENDENT_REVIEW_BRIEF.md)
 - [Independent review status](docs/reviews/REVIEW_STATUS.md)
+- [Grok Free Chat review prompt](docs/reviews/GROK_FREE_CHAT_REVIEW_PROMPT.md) — manual review only; no paid API calls.
 - [ChatGPT static audit and statistical cross-check](docs/reviews/CHATGPT_STATIC_AUDIT.md)
 - [Agent isolation threat model](docs/AGENT_ISOLATION_THREAT_MODEL.md)
 - [Rosetta evidence record schema](schemas/rosetta-entry.schema.json)
 - [Blind receiver packet schema](schemas/receiver-packet.schema.json)
 - [Synthetic Rosetta entry example](examples/rosetta-entry.synthetic.json)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
+- [No-cost capital and revenue strategy](docs/FUNDING_AND_REVENUE_PLAN.md) — productized services, grant fit, in-kind support, and safeguards.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
 - [NX-BLIND-01 experiment protocol](docs/EXPERIMENT_NX_BLIND_01.md)
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
