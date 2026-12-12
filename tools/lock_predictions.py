@@ -10,6 +10,7 @@ from pathlib import Path
 
 SYMBOLS = ("◇", "○", "△", "□", "☆", "⬡", "⊙", "✚")
 REQUIRED_COLUMNS = (
+    "run_id",
     "trial_id",
     "token_1",
     "token_2",
@@ -115,6 +116,9 @@ def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protoco
         raise ValueError("run_id must be a non-empty string")
 
     rows = read_and_validate_csv(input_csv)
+    for row_number, row in enumerate(rows, start=2):
+        if row.get("run_id") != run_id.strip():
+            raise ValueError(f"row {row_number} run_id does not match the requested run_id")
     canonical_bytes = canonical_prediction_bytes(rows, run_id.strip(), protocol_revision)
     digest = hashlib.sha256(canonical_bytes).hexdigest()
     locked_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
