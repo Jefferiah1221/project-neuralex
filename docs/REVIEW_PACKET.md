@@ -34,6 +34,7 @@ A positive result would show only generalization of an assigned convention under
 - Experiment protocol
 - Preregistration draft
 - NX-003 audit
-- Trial log template
+- Trial log and scoring templates
+- Operator guide and timestamping plan
 
 Please return a written review with major concerns, minor concerns, and a go / revise / stop recommendation. Do not request private prompts, hidden reasoning, credentials, or confidential information.
