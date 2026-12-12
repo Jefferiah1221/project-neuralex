@@ -59,6 +59,12 @@ class TestSplitConstruction(unittest.TestCase):
         test = result["test_schedule"]
         self.assertEqual(len(training), 32)
         self.assertEqual(len(test), 32)
+        self.assertEqual(len({item["trial_id"] for item in training}), 32)
+        self.assertEqual(len({item["trial_id"] for item in test}), 32)
+        self.assertTrue(all(item["phase"] == "training" for item in training))
+        self.assertTrue(all(item["phase"] == "test" for item in test))
+        self.assertTrue(all(item["trial_id"].startswith("TRN-") for item in training))
+        self.assertTrue(all(item["trial_id"].startswith("TST-") for item in test))
         training_ids = {item["meaning_index"] for item in training}
         test_ids = {item["meaning_index"] for item in test}
         self.assertEqual(training_ids & test_ids, set())
