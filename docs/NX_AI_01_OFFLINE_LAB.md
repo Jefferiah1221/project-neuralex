@@ -24,14 +24,22 @@ The receiver is told the 4 × 4 candidate space. This is task metadata, not a hi
 
 ## Run
 
-From the repository root on Linux with passwordless sudo and the `unshare`, `setpriv`, and `prlimit` utilities:
+Build the receiver image once from the repository root:
+
+```bash
+docker build --pull --file tools/Dockerfile.nx-ai-receiver --tag neuralex-nx-ai-receiver:local .
+```
+
+Then run the lab and tests:
 
 ```bash
 python scripts/run_nx_ai_lab.py
-python -m unittest tests.test_nx_ai_lab -v
+python -m unittest tests.test_nx_ai_lab tests.test_schema_contracts -v
 ```
 
-The runner uses Python standard-library modules plus operating-system utilities already present on the host. It makes no model API calls. Each receiver is launched with a minimal environment and isolated Python mode (`-I -S`), a fresh network namespace (`unshare --net`), and dropped to the unprivileged `nobody` identity with supplementary groups cleared. Resource limits include CPU time, address space, process count, file size, open files, and core dumps. `TMPDIR` points to the receiver's own workspace. If prerequisites or isolation fail, the run fails closed—there is no same-process fallback.
+The receiver requires Docker Engine and permission to use its daemon. If Docker or the image is unavailable, the harness fails closed; it does not fall back to a same-process or weaker subprocess receiver. GitHub Actions builds the image before running the test suite. The image base is `python:3.12-slim-bookworm`; each run records the resulting image ID for provenance.
+
+The Docker build pulls the public Python base image. At runtime the receiver container has no network access. The receiver is launched as the unprivileged `nobody` UID/GID with a read-only root filesystem, all Linux capabilities dropped, no-new-privileges, and bounded CPU, memory, process count, file size, open files, and core dumps. Its only host bind mounts are a read-only input directory containing the packet and a separate writable output directory. A small private tmpfs is used for temporary files. The sender mapping and answer key are not mounted into the container.
 
 Without `--output-dir`, sender-private artifacts are created in a temporary mode-0700 directory and removed at exit. If an output directory is supplied, it is made mode 0700 and private artifacts are mode 0600. Never commit or publicly share that directory.
 
@@ -50,17 +58,18 @@ Without `--output-dir`, sender-private artifacts are created in a temporary mode
 
 ## Security limitations
 
-This is a stronger OS-level boundary for trusted, fixed synthetic code, but **not a complete container or hostile-code sandbox**:
+This is a substantially stronger boundary for the fixed synthetic receiver, but it is **not a virtual machine or a guarantee against kernel/container-runtime vulnerabilities**:
 
-- No mount namespace, chroot, or filesystem remount confinement is created. The receiver can still read other world-readable host files.
-- The unprivileged worker can write to locations permitted to the `nobody` account. The configured `TMPDIR` is private, but this does not block hard-coded writes to other permitted paths.
-- Resource limits are per-process limits and are not a complete cgroup quota or guarantee against all host resource exhaustion.
-- Network isolation applies to these local receiver processes. A future hosted-model adapter needs a separately designed, tightly scoped network-egress path to its provider; it must never receive sender-private material.
-- Isolation depends on Linux, correctly configured passwordless sudo, `unshare`, `setpriv`, and `prlimit`. It fails closed if these prerequisites are absent.
-- The two decoders are not independent AI systems. Both are simple algorithms designed with knowledge of the synthetic task.
+- Containers share the host kernel. The Docker daemon and host administrator remain trusted components.
+- The container image includes the fixed receiver worker and baseline module. The host mounts only the read-only receiver packet and a separate writable prediction-output directory.
+- The container has no network, a read-only root filesystem, dropped capabilities, no-new-privileges, bounded memory/CPU/process count, file size and descriptor limits, and a private temporary tmpfs.
+- Docker's storage I/O throughput is not separately throttled. File size and output size are bounded, but this is not a complete host-wide resource policy.
+- The image base tag is a public upstream tag; the resulting image ID is recorded, but a future production deployment should pin and audit the base image digest.
+- This harness is intended for fixed, reviewed synthetic code, not arbitrary hostile code or live hosted-model adapters.
+- A future hosted-model adapter needs a separately designed, tightly scoped provider-egress path. It must never receive sender-private material.
 - The synthetic signal convention was deliberately designed by the fixture, not discovered in deployed AI systems.
 
-Before using real model adapters or untrusted code, upgrade this to a restricted container or mount namespace with an explicit read-only filesystem, private writable output mount, no credentials, cgroup resource limits, auditable network egress, and independent security review.
+Before running untrusted receiver code or live model adapters, obtain independent container-security review, pin the base image digest, add storage I/O quotas, verify the Docker daemon configuration, and design auditable provider egress separately.
 
 ## Related readiness artifacts
 
