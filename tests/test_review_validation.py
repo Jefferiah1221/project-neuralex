@@ -64,12 +64,17 @@ class TestGeminiExtraction(unittest.TestCase):
                 "content": {"parts": [{"text": VALID_REVIEW}]},
             }]
         }
+        text, metadata = review.extract_gemini_review(payload)
+        self.assertEqual(text, VALID_REVIEW)
         with self.assertRaisesRegex(ValueError, "did not finish normally"):
-            review.extract_gemini_review(payload)
+            review.validate_completion("Gemini", metadata)
 
     def test_rejects_missing_candidate(self):
-        with self.assertRaisesRegex(ValueError, "no candidates"):
-            review.extract_gemini_review({"candidates": []})
+        text, metadata = review.extract_gemini_review({"candidates": []})
+        self.assertEqual(text, "")
+        self.assertEqual(metadata["candidate_count"], 0)
+        with self.assertRaisesRegex(ValueError, "0 candidates"):
+            review.validate_completion("Gemini", metadata)
 
 
 class TestGrokExtraction(unittest.TestCase):
@@ -91,8 +96,10 @@ class TestGrokExtraction(unittest.TestCase):
                 "message": {"content": VALID_REVIEW},
             }]
         }
+        text, metadata = review.extract_grok_review(payload)
+        self.assertEqual(text, VALID_REVIEW)
         with self.assertRaisesRegex(ValueError, "did not finish normally"):
-            review.extract_grok_review(payload)
+            review.validate_completion("Grok", metadata)
 
 
 class TestAuditArtifact(unittest.TestCase):
