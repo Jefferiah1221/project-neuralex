@@ -35,7 +35,7 @@ Generate two independent random seeds before the first exchange. They are public
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Use one seed for split selection and another for order scheduling. Publish the protocol revision, both seeds, the selected training/held-out split, and the schedule-generation code before sending the first signal.
+Use one seed for split selection and another for order scheduling. Freeze and timestamp the exact protocol and analysis files before the first signal. The recommended no-cost proof method is documented in [the timestamping plan](NX_BLIND_01_TIMESTAMPING.md); for example, use `ots stamp docs/EXPERIMENT_NX_BLIND_01.md`, then `ots verify` and wait for a successful Bitcoin attestation. Publish the protocol revision, both seeds, the selected training/held-out split, and the schedule-generation code before sending the first signal.
 
 Generate the split and the two phase schedules:
 
@@ -61,7 +61,7 @@ python tools/generate_nx_blind_mapping.py \
   --manifest-output "./public-mapping-commitment.json"
 ```
 
-The mapping file is created with owner-only permissions (0600) on supported POSIX systems. The separate manifest contains the SHA-256 digest, canonical byte length, canonicalization description, and generation method; it does not contain the mapping itself.
+The mapping file is created with owner-only permissions (0600) on supported POSIX systems. The separate manifest contains the SHA-256 digest, canonical byte length, canonicalization description, and generation method; it does not contain the mapping itself. Before the first signal, timestamp the exact private mapping file locally with OpenTimestamps and verify the proof. Publish only the manifest and approved proof reference, never the mapping file.
 
 Before using the mapping:
 1. Verify the private file is readable only by the sender operator.
@@ -97,10 +97,11 @@ Before revealing the mapping or any test labels:
 1. Export all 32 receiver predictions, trial IDs, confidence ratings, and timestamps.
 2. Check that every planned test trial has exactly one prediction.
 3. Canonicalize the prediction record and calculate its SHA-256 digest.
-4. Publish or otherwise independently timestamp the digest and record the exact lock time.
-5. Preserve the original prediction file unchanged.
+4. Timestamp the exact prediction file with OpenTimestamps and wait until its proof verifies successfully against a Bitcoin block.
+5. Publish or otherwise independently timestamp the digest and record the exact lock time and proof reference.
+6. Preserve the original prediction file and its `.ots` proof unchanged.
 
-Do not reveal the mapping until the lock receipt is recorded. A digest without an independently timestamped receipt is weaker evidence of when the predictions were fixed; document the actual mechanism used.
+Do not reveal the mapping until the lock receipt is recorded and the timestamp proof is independently verifiable. A digest without a completed timestamp proof is weaker evidence of when the predictions were fixed; document the actual mechanism used.
 
 ## 6. Reveal and scoring
 
