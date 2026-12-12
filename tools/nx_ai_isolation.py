@@ -13,21 +13,6 @@ from typing import Any
 from nx_ai_lab import _write_json, validate_predictions, validate_receiver_packet
 
 
-def _chown(path: Path, uid: int, gid: int) -> None:
-    if os.geteuid() == 0:
-        os.chown(path, uid, gid)
-        return
-    sudo = shutil.which("sudo")
-    if not sudo:
-        raise RuntimeError("sudo is required to transfer receiver output ownership")
-    result = subprocess.run(
-        [sudo, "-n", "chown", f"{uid}:{gid}", str(path)],
-        capture_output=True, text=True, timeout=5,
-    )
-    if result.returncode:
-        raise RuntimeError("could not change receiver workspace ownership")
-
-
 def run_isolated_receiver(
     packet: dict[str, Any], probe_private_path: str | None = None,
     algorithm: str = "rule",
@@ -57,7 +42,10 @@ def run_isolated_receiver(
     input_dir = sandbox / "input"
     output_dir = sandbox / "output"
     input_dir.mkdir(mode=0o700)
-    output_dir.mkdir(mode=0o700)
+    output_dir.mkdir(mode=0o733)
+    # Parent sandbox is mode 0700, so this write/execute permission is scoped
+    # to the mounted container output path and cannot be traversed by other host users.
+    os.chmod(output_dir, 0o733)
     packet_path = input_dir / "receiver-packet.json"
     output_path = output_dir / "predictions.json"
 
@@ -65,9 +53,6 @@ def run_isolated_receiver(
         _write_json(packet_path, packet, private=False)
         os.chmod(packet_path, 0o444)
         os.chmod(input_dir, 0o555)
-        _chown(output_dir, nobody.pw_uid, nobody.pw_gid)
-        os.chmod(output_dir, 0o700)
-
         command = [
             docker, "run", "--rm",
             "--network", "none",
@@ -104,7 +89,6 @@ def run_isolated_receiver(
             raise RuntimeError(f"isolated container receiver failed closed: {detail}")
 
         # The container's only writable host mount is output_dir. Reclaim it before reading.
-        _chown(output_dir, os.getuid(), os.getgid())
         os.chmod(output_dir, 0o700)
         if not output_path.is_file() or output_path.is_symlink():
             raise RuntimeError("container receiver did not create a regular output file")
@@ -163,8 +147,7 @@ def run_isolated_receiver(
         return predictions, metadata
     finally:
         try:
-            _chown(output_dir, os.getuid(), os.getgid())
             os.chmod(output_dir, 0o700)
-        except (OSError, RuntimeError):
+        except OSError:
             pass
         shutil.rmtree(sandbox, ignore_errors=True)
