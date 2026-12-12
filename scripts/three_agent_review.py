@@ -26,10 +26,10 @@ def protocol_context():
         path = ROOT / rel
         if path.is_file():
             content = path.read_text(encoding="utf-8")
-            parts.append(f"\\n\\n===== {rel} =====\\n{content[:18000]}")
+            parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
     if not parts:
         raise RuntimeError(f"No protocol files found under {ROOT}")
-    return "\\n".join(parts)[:65000]
+    return "\n".join(parts)[:65000]
 
 def http_json(url, headers, payload=None, timeout=120):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -120,12 +120,12 @@ def main():
         if not review.strip():
             raise RuntimeError(f"{agent} returned an empty review")
         comment = (
-            f"## Automated independent review — {agent}\\n\\n"
-            f"- Model: `{model}`\\n"
-            f"- Source: public NEURALEX protocol files checked out by this workflow\\n"
-            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\\n\\n"
+            f"## Automated independent review — {agent}\n\n"
+            f"- Model: `{model}`\n"
+            f"- Source: public NEURALEX protocol files checked out by this workflow\n"
+            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\n\n"
             f"> This is an API-generated review, not a human review. It is not proof of correctness. "
-            f"Claims about tests are limited to what the model explicitly reports.\\n\\n"
+            f"Claims about tests are limited to what the model explicitly reports.\n\n"
             f"{review.strip()}"
         )
         post_issue_comment(issue, comment)
