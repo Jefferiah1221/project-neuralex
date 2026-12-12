@@ -11,6 +11,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Research mission and project overview](README.md)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
+- [Proposed NX-BLIND-01 experiment](docs/EXPERIMENT_NX_BLIND_01.md)
 - [Research protocol](docs/PROTOCOL.md/PROTOCOL.md)
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
 - [Provisional dictionary](docs/DICTIONARY.md/DICTIONARY.md)
