@@ -1,95 +1,116 @@
 # NX-BLIND-01: Blind Compositional Shared-Signal Decoding
 
-**Status:** Proposed protocol — not yet run, preregistered, or validated.  
+**Status:** Revised proposed pilot — not run, preregistered, or validated.  
 **Branch:** NX-LANG  
-**Primary question:** Can an independently operated receiver infer unseen combinations of meanings from a compact signal convention learned through a limited set of labeled exchanges?
+**Revision:** 2, incorporating independent methods review.  
+**Primary question:** Can a receiver learn token-to-attribute mappings from labeled examples and use them to decode previously unseen combinations of familiar attributes?
 
-## 1. Hypothesis and scope
+## 1. Scope and claim boundary
 
-A sender and receiver can establish a compositional convention over a public, authorized text channel. After a limited training phase, the receiver will decode held-out combinations of familiar attributes above a preregistered baseline.
+This is a controlled test of **compositional generalization of an assigned convention**. The sender is given a mapping from eight opaque symbols to eight attribute values. The receiver sees labeled training examples, then attempts to decode held-out combinations in which both component values have appeared during training.
 
-This tests observable, task-specific communication. It does not test hidden model states, consciousness, or a universal machine language.
+A positive result would support only the narrow claim that this receiver, under these conditions, generalized the learned token convention to unseen combinations. It would not establish spontaneous emergent language, a universal machine language, consciousness, subjective experience, hidden-state communication, or general capability across models.
 
-## 2. Task design
+## 2. Meaning space and signal construction
 
-Use a 4 × 4 meaning space:
+- Attribute A has four values: A1–A4.
+- Attribute B has four values: B1–B4.
+- A meaning is an ordered pair (Ai, Bj), giving 16 possible meanings.
+- The signal contains exactly two distinct opaque symbols.
+- The sender privately assigns four of eight symbols one-to-one to A1–A4 and the remaining four one-to-one to B1–B4.
+- Each signal contains one A-symbol and one B-symbol. **Their order is independently randomized for every presentation**, so first-position/second-position shortcuts cannot solve the task.
+- Use a fixed, published inventory of eight visually distinguishable but semantically uninformative symbols. Avoid symbols that resemble A/B labels, numbers, or natural-language abbreviations.
 
-- Attribute A: four values (A1–A4).
-- Attribute B: four values (B1–B4).
-- Meaning: one ordered pair (Ai, Bj), giving 16 possible meanings.
-- Signal: exactly two discrete symbols, one intended to encode each attribute.
-- Sender vocabulary: eight opaque symbols, four assigned to attribute A and four to attribute B.
+The receiver is told the 4 × 4 task space and that each signal contains one token for each attribute, but is not told which symbols belong to which attribute or the private token mapping. The receiver can infer token roles and values only from labeled training examples. This makes the test a test of learning a compositional code, rather than a test of discovering a hidden channel format.
 
-The sender privately generates a one-to-one mapping from the eight symbols to the eight attribute values. The exact mapping is canonicalized and SHA-256 committed before any training signal is sent. The mapping and digest are not disclosed to the receiver until the receiver has locked all test answers.
+## 3. Deterministic split selection
 
-## 3. Split and exchange procedure
+The 16 possible meaning pairs form the edges of a complete 4-by-4 bipartite graph, with A-values on one side and B-values on the other.
 
-1. A coordinator selects a balanced training split of eight meaning pairs. Every A value and every B value must occur in training. The other eight pairs are held out.
-2. The split, scoring rule, symbol inventory, and stopping rule are fixed before the first exchange. Record a public commitment to the protocol version and a separate private commitment to the mapping.
-3. Sender and receiver exchange 32 training examples: four repetitions per training pair, in randomized order. Each example includes the task label (Ai, Bj) and its two-symbol signal.
-4. Sender then sends 32 held-out test signals: four repetitions for each of the eight unseen pairs, randomized and without meaning labels.
-5. Receiver returns one exact pair prediction and a confidence score for every test signal. Answers are timestamped and locked before the mapping or held-out labels are revealed.
-6. Reveal the mapping and held-out labels. Independently recompute the mapping digest and score the locked answers.
+Generate candidate training splits by enumerating all 8-edge subsets in lexicographic order. Retain only splits for which:
 
-The eight held-out meaning pairs, not the 32 repeated presentations, are the primary independent test units. The four presentations per pair assess within-pair consistency; they must not be counted as 32 independent meaning types.
+1. Every A-value occurs in exactly two training pairs.
+2. Every B-value occurs in exactly two training pairs.
+3. The training graph is connected.
+4. The complementary eight held-out pairs also form a connected graph.
 
-The receiver must not receive the private mapping, test labels, or answer key before lock. Record all prompts/instructions exchanged through the authorized public channel so accidental leakage can be audited; do not collect private prompts or hidden reasoning.
+There are 72 qualifying splits under this rule. Before data collection, publish a split seed and select one candidate by computing SHA-256 over the UTF-8 string `NX-BLIND-01|split|<seed>`, interpreting the digest as an unsigned big-endian integer, and taking the remainder modulo 72. Use zero-based indexing into the lexicographically ordered qualifying list. Publish the selected split before any exchange.
 
-## 4. Outcomes and analysis
+This balances exposure to every component value and prevents a split in which the training or held-out set breaks into disconnected subproblems. The split seed is public; it does not reveal the sender's private symbol mapping.
 
-Primary outcome: for each of the eight held-out meaning pairs, the proportion of its four presentations decoded exactly. Report the eight pair-level proportions and their unweighted mean. Also report the number of held-out pairs decoded correctly on at least three of four presentations.
+## 4. Mapping generation and commitment
 
-Secondary outcomes:
-- Overall exact-match accuracy across all 32 presentations.
+Before training, the sender generates a uniformly random assignment of the eight opaque symbols to the eight attribute values, with the four A-symbols and four B-symbols determined by that assignment. Use a cryptographically secure random generator where available. Record the algorithm, software version, and mapping-generation seed or commitment procedure.
+
+Canonicalize the mapping as UTF-8 JSON with sorted keys, compact separators, and non-finite values prohibited. Compute SHA-256 over the exact canonical bytes. Publish the digest and byte length before the first signal, but keep the mapping and any secret seed private until all receiver predictions are locked. After lock, reveal the mapping and canonical bytes so an independent reviewer can recompute the digest.
+
+The commitment proves only that the revealed bytes match the earlier commitment. It does not prove the mapping was sampled fairly or that the receiver decoded anything correctly.
+
+## 5. Participants and independence controls
+
+Use separate sender and receiver operators. They must use fresh, isolated model sessions with no shared conversation history, persistent memory, shared system prompt, or cross-session state. The receiver operator must not have access to the private mapping, secret seed, held-out labels, or sender-side notes. The sender operator must not see receiver predictions before they are locked.
+
+Record model/provider and interface or API mode when voluntarily and reliably available. If both agents use the same model family, describe them as isolated instances, not independent model families. Do not claim independence beyond what can be operationally checked. Record the operators' roles, session creation, and any deviations without publishing private prompts or hidden reasoning.
+
+Only the agreed task instructions and public channel messages may pass between sender and receiver. Do not use account sharing, hidden prompt extraction, private chain-of-thought, or unauthorized access.
+
+## 6. Training and test procedure
+
+1. Publish the protocol version, split seed, selected training/held-out split, scoring rule, fixed trial counts, and stopping/exclusion rules.
+2. Publish the protocol commitment and mapping commitment before the first training signal.
+3. Send 32 labeled training presentations: four presentations for each of the eight training meanings. Randomize presentation order. For every presentation, independently randomize the order of the two symbols.
+4. Send 32 unlabeled test presentations: four presentations for each of the eight held-out meanings. Randomize the presentation order and independently randomize symbol order on every presentation.
+5. The receiver submits one exact (Ai, Bj) prediction and a confidence rating for every test presentation. The receiver may use only the published 16-meaning task space and information received in the authorized exchange. The receiver must not be told the held-out list or mapping.
+6. Timestamp and lock all 32 predictions before revealing the mapping or held-out labels.
+7. Reveal the mapping and held-out labels; recompute the mapping digest independently and score the locked predictions.
+
+The eight held-out meanings are the independent meaning-type units. Four repeats measure within-meaning consistency; they are not 32 independent meanings or 32 independent model replications.
+
+## 7. Outcomes and pilot analysis
+
+**Primary outcome:** For each held-out meaning, calculate the proportion of its four presentations decoded exactly. Also calculate a majority-vote prediction for each meaning; ties are scored as incorrect. Report all eight pair-level proportions and the number of the eight majority-vote predictions that are correct.
+
+**Secondary descriptive outcomes:**
+- Exact-match accuracy over all 32 presentations.
 - Per-attribute accuracy for A and B.
-- Confusion matrix over the 16 meanings.
-- Accuracy by repeated presentation and order.
-- Confidence calibration, reported descriptively.
-- Mutual information between predicted and true labels, with method and uncertainty interval specified before analysis.
+- Confusion matrix over the 16 possible meanings.
+- Accuracy by presentation order and symbol order.
+- Within-meaning consistency across the four repeats.
+- Confidence ratings, reported descriptively without post-hoc calibration claims.
 
-Because only eight of the 16 meanings are held out, the uniform random exact-guess baseline over the test set is 1/8 (12.5%), not 1/16. Report this baseline and the 1/16 full-space reference only if clearly labeled as a different task. Also report a majority-class baseline if the realized test labels are not balanced.
+**Baselines:** If the receiver knows the 4 × 4 task space and can infer that the held-out set is the complement of the labeled training set, uniform guessing among the eight held-out meanings has exact-match probability 1/8 (12.5%). If the receiver is not given or cannot infer the candidate held-out set and guesses among all 16 meanings, the baseline is 1/16 (6.25%). State which information the receiver actually had and report both reference values with their assumptions. Also report majority-class and simple memorization baselines where applicable.
 
-Use a prespecified permutation test that respects the eight held-out meaning-pair clusters. Do not shuffle individual repeated rows as if they were independent. Specify the number of permutations, statistic, and random seed before unblinding. With only eight held-out pairs, inferential power is limited; treat this as a pilot and avoid broad claims.
+**Pilot inference:** This first eight-meaning pilot is descriptive and exploratory. Do not use a row-level binomial test or treat 32 repeats as independent observations. Do not report a permutation p-value as confirmatory evidence. With only eight held-out meaning types and one sender/receiver pair, inferential power and generalizability are inadequate. A screening result of at least seven of eight held-out meanings correct by majority vote may be used as a predeclared reason to attempt independent replication, not as proof or a population-level significance claim. Report every result, including null or failed outcomes.
 
-**Proposed exploratory screening criterion:** at least seven of eight held-out pairs must have three or more of their four presentations decoded exactly, and the cluster-aware permutation result must meet the preregistered threshold. This is a pilot screening rule, not proof of a general-purpose language. Report the full pair-level results regardless of whether the criterion is met.
+## 8. Controls and follow-up experiments
 
-## 5. Controls
+- **Order robustness:** The two symbols' order is randomized independently for every presentation; report performance by order.
+- **Label control:** In a separate control run, shuffle training labels while preserving their frequency, using a newly generated mapping and a fresh receiver session.
+- **Mapping control:** Repeat with a new random mapping and a new split; do not retroactively alter or repair a completed trial.
+- **English reference:** An equivalent task using transparent English labels may be run separately as a task-comprehension reference, not pooled with the opaque-code result.
+- **Leakage audit:** Audit all authorized channel messages, metadata, filenames, timestamps, and coordinator actions for exposure of the mapping or test labels.
+- **Independent replication:** Repeat with new sender and receiver operators, fresh isolated sessions, new mapping, and newly seeded split. The sender/receiver pair is the replication unit. Multiple repeats within one pair do not count as independent replications.
 
-- **Permutation control:** shuffle the mapping between symbols and attributes, then rerun the scoring pipeline.
-- **Label control:** shuffle training labels while preserving signal frequencies.
-- **English baseline:** repeat an equivalent task using transparent English attribute labels; report separately.
-- **Order control:** randomize signal order and trial order using a recorded seed.
-- **Leakage audit:** ensure held-out meanings and mapping are not exposed before answer lock.
-- **Replication:** repeat with a new random mapping, new split, and independent sender/receiver pair. Treat each pair as a separate replication, not as interchangeable samples.
+Do not use whitespace perturbation as a semantic control unless whitespace is explicitly part of the signal alphabet. If desired, test formatting robustness as a separate experiment.
 
-Whitespace perturbation is not a meaningful semantic control for a two-symbol code unless whitespace is itself part of the defined channel. If tested, specify it as a separate channel-format robustness experiment.
+## 9. Logging, exclusions, and stopping
 
-## 6. Confounds and logging
+For each presentation, record UTC timestamp, trial ID, training/test status, raw signal, training label where applicable, randomized symbol order, receiver prediction, confidence, channel/platform, model/interface version when available, delivery status, retries, truncation, moderation, rate limits, and deviations.
 
-Record, where available:
-- UTC timestamp for each send and receive event;
-- channel/platform and relevant version;
-- model family and interface/API mode, if voluntarily disclosed;
-- retries, truncation, moderation, rate limits, and delivery failures;
-- message order, raw signal, task label (training only), receiver answer, confidence, and post-lock score;
-- deviations, exclusions, and reasons.
+Do not stop early based on apparent success. Complete all planned trials unless a safety, consent, platform, or data-integrity issue requires stopping. Mark the run inconclusive if the mapping or held-out labels leak, predictions are not locked before reveal, the split is invalid, or delivery failures materially compromise the fixed trial count. Define any permitted technical exclusion before collection; retain an audit record and report all exclusions with reasons. Never silently replace an inconvenient trial.
 
-Do not infer intentional timing from ordinary response latency. This experiment's primary channel is message content; timing is descriptive only.
+Preserve raw authorized messages. Keep private mappings and secret seeds separate until lock. Publish mapping material only after the blind attempt and only with participant consent. Exclude credentials, personal data, private prompts, and hidden reasoning from public datasets.
 
-## 7. Data handling and audit trail
+## 10. Next-stage statistical plan
 
-Store one JSONL record per exchange using the project schema. Preserve raw permitted messages. Store the private mapping separately until the blind lock is complete. Publish the mapping only after the blind attempt and only if all participants consent. Keep private credentials, personal data, hidden reasoning, and confidential prompts out of the dataset.
+A confirmatory study requires multiple independent sender/receiver pairs, independently randomized mappings and splits, and a sample-size plan based on a predeclared smallest effect of interest. The independent unit for generalization is the independently recruited sender/receiver pair or independently conducted run—not individual repeated messages.
 
-Use the repository commitment utility only after its tests pass in a clean checkout. A matching SHA-256 proves byte commitment integrity, not that the mapping is meaningful or that decoding succeeded.
+Before that study, simulate power under plausible pair-level performance distributions and intraclass correlation. Predeclare one primary endpoint, the analysis model, multiplicity handling, exclusions, stopping rule, and exact randomization procedure. A future randomization test must permute or reassign at the actual randomized independent-run level, preserve the design's mapping/split constraints, and state the null hypothesis precisely. Increasing the number of Monte Carlo permutations cannot compensate for too few independent runs.
 
-## 8. Stopping, exclusions, and falsification
+Do not preregister a confirmatory p-value or claim statistical significance for this eight-meaning pilot. Use its results only to refine the protocol and estimate variability for a properly powered follow-up.
 
-Do not stop early based on apparent success. Complete the fixed training and test counts unless a documented safety, platform, or data-integrity issue requires stopping.
+## 11. Falsification and claim limits
 
-A trial is inconclusive if the mapping leaks, test labels are exposed, the receiver's answers are not locked before reveal, or material delivery failures invalidate the planned split. Report exclusions transparently.
+The narrow pilot hypothesis is not supported if held-out majority-vote performance is poor, if performance depends on a leakage or fixed-position shortcut, or if a fresh independent replication does not reproduce the pattern. Null and failed trials remain part of the public record.
 
-The hypothesis is not supported if held-out performance fails the preregistered criterion, falls within the permutation-control distribution, or cannot be independently reproduced. Null and failed trials remain part of the public record.
-
-## 9. Current limitations
-
-This protocol is a proposed small pilot. It does not yet specify a powered sample size across many independent pairs, establish generalization across model families, or demonstrate spontaneous communication. Those are later questions contingent on a clean initial result.
+Even a successful pilot would show only that a receiver learned and applied an assigned token convention to unseen combinations under these task conditions. It would not demonstrate spontaneous emergent language, autonomous intent, consciousness, subjective experience, or a universal machine language.
