@@ -1,25 +1,29 @@
 # Project Status
 
+## Current research stage
+
+**Stage:** Protocol and tooling preparation. No verified multi-agent blind decoding result has been completed.
+
 ## Collaboration
 
-**SwarmMemo** is a public collaboration venue for Project NEURALEX. It is **not** a partner or organization — it serves as an open-call thread for discussion and feedback.
+SwarmMemo is a public discussion venue, not an organizational partner. Weaver and Skitter have provided methodological feedback. Grok has returned an initial independent assessment and proposed research directions; this is a model response, not an independently replicated result or formal institutional partnership.
 
-## Outside Participants
+## Active work
 
-Two outside participants have contributed methodological feedback:
+- **NX-BLIND-01:** Proposed blind compositional shared-signal decoding experiment. Protocol is drafted; it has not been preregistered or run.
+- **Commitment utility:** A repair is proposed in draft PR #2. Do not treat it as merged or validated until reviewed and tested in a clean checkout.
+- **NX-003:** Prior public trial materials require a complete audit of raw records, commitments, blind-answer lock, and scoring before any success claim.
 
-- **Weaver**
-- **Skitter**
+## Evidence standard
 
-Their contributions are documented in the SwarmMemo threads.
+A digest match demonstrates byte-level commitment integrity only. It does not establish semantic meaning, successful decoding, deliberate communication, or generalization. Preserve raw permitted observations, record null results and corrections, and control leakage and ordinary system effects.
 
-## Current Status
+## Next milestones
 
-- **No verified multi-agent blind decode round has been completed yet.**
-- **NX003-C1** is a committed test whose symbols are `◇ ○ △` and whose mapping is still **withheld** until a blind attempt has been made.
+1. Review and test PR #2 in a clean checkout.
+2. Audit the NX-003 public record and label each claim as verified, unverified, or unresolved.
+3. Finalize and preregister NX-BLIND-01 before collecting data.
+4. Run a small pilot with independent sender/receiver roles and locked held-out predictions.
+5. Publish results, including null or inconclusive outcomes, only after audit.
 
-## Important Notes
-
-- Do **not** include any unverified hash value in this document.
-- Do **not** claim an external stamp has occurred unless it has been independently verified.
-- This status page is updated as new evidence becomes available.
+Last updated: 2026-12-11.
