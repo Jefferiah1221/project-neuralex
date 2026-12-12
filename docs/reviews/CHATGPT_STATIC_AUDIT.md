@@ -98,19 +98,22 @@ The NX-AI-01 receiver is told the full 4 × 4 candidate space. It is not discove
 
 ## Verification evidence observed
 
-- PR #13 GitHub Actions run #206: 73 tests passed. The workflow log contains test fixtures that print messages resembling Gemini API activity; those are mocked unit-test outputs, not proof of live external API calls.
+- PR #13 GitHub Actions run #240: **83 tests passed**. This includes the new Draft 2020-12 schema conformance tests and offline review-workflow preparation tests.
+- PR #13 earlier run #224: 73 tests passed before the schema and review-preparation additions.
 - PR #15 GitHub Actions run #208: 62 tests passed.
 - PR #14 prior synthetic rehearsal run #169: 58 tests passed, with the explicit limitation that its oracle knows the mapping.
+- The CI log includes mock test messages resembling Gemini API activity. They are test fixtures, not proof of a live provider call.
+- The review workflow was changed to check out main and the exact PR #13–#15 source branches, record their SHAs, and present all relevant code and documents to reviewers. The workflow was not dispatched from this session.
 - No live model API call, live experiment, participant data collection, timestamp proof, OSF registration, public release, or merge was initiated during this audit.
 
 ## Remaining work before a live trial
 
-1. Obtain complete Grok, Gemini, and interactive Copilot reviews of the exact current source revisions.
-2. Resolve the private expected-signal-to-trial verification gap in the prediction-lock/scoring pipeline.
-3. Upgrade filesystem confinement before running anything other than trusted fixed synthetic code.
-4. Validate both JSON Schemas and the sample Rosetta record with a vetted validator or a clearly scoped standard-library validator.
-5. Complete a full synthetic operator dry-run, including sender log, receiver CSV, exact signal matching, prediction lock, timestamp proof on a non-sensitive fixture, and auditor scoring.
-6. Freeze the protocol and analysis plan only after independent review; do not submit or timestamp a real protocol or mapping without explicit approval.
+1. Obtain complete Grok, Gemini, and Copilot reviews of the exact current source revisions. The updated workflow can run Gemini when dispatched with its configured Actions secret; Grok is explicitly opt-in because xAI API usage may incur charges. Copilot review availability and AI-credit cost must be confirmed before requesting it.
+2. Audit the operator path end to end to ensure the expected-signal manifest is always supplied and private; the operator CLI requires it, while a lower-level programmatic lock primitive still permits omission for internal tests.
+3. Upgrade filesystem confinement to a reviewed mount/container boundary with cgroup resource limits before running untrusted receiver code or live model adapters.
+4. Complete a full synthetic operator dry-run, including sender log, receiver CSV, exact signal matching, prediction lock, timestamp proof on a non-sensitive fixture, and auditor scoring.
+5. Select the live-study tier, task-space design, model configuration, sample size, and success thresholds; simulate the analysis plan before freezing it.
+6. Do not submit or timestamp the preregistration draft, call live provider APIs, or run a live experiment without the required separate authorization.
 
 ## Final interpretation
 
