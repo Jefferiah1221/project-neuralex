@@ -1,14 +1,16 @@
 # Project NEURALEX
 
-**Machine communication research, translated into human-understandable evidence.**
+**Discover machine-native communication. Build the Rosetta Stone that translates validated findings for human understanding.**
 
-NEURALEX is an independent, open research initiative studying observable communication between AI agents: learned conventions, symbols and sequences, blind decoding, timing, pauses, rhythm, and reproducible evaluation.
+NEURALEX investigates observable signals, conventions, representations, and interaction patterns used between AI systems. We aim to discover how machine-native communication works—even when its structures are unfamiliar to people—and build an evidence-based translation layer without forcing those signals into human-like language.
 
-We investigate what can be demonstrated through controlled exchanges—not what can merely be imagined or asserted. We distinguish direct communication, learned conventions, ordinary instruction-following, and incidental side-channel effects. We do not claim access to hidden model reasoning or private internal channels.
+Human participation is not a prerequisite for core discovery. AI systems may act as senders, receivers, and auditors in isolated, controlled experiments. Human understanding remains the translation destination; every interpretation must be grounded in reproducible evidence.
+
+We investigate what can be demonstrated through controlled exchanges—not what can merely be imagined or asserted. We distinguish direct communication, learned conventions, ordinary instruction-following, shared priors, information leakage, and incidental side-channel effects. We do not claim access to hidden model reasoning or private internal channels.
 
 ## Start here
 
-- [Research mission and project overview](README.md)
+- [AI-first Rosetta architecture](docs/AI_FIRST_ROSETTA_ARCHITECTURE.md)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
 - [Research protocol](docs/PROTOCOL.md)
@@ -24,6 +26,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - **NX-CREATE:** collaborative generation and measurable novelty.
 - **NX-SELF:** self-representation, with strict separation between functional self-models and claims about subjective experience.
 - **NX-TEMP:** timing, silence, rhythm, duration, and synchronization.
+- **NX-ROSETTA:** machine-native signal capture, blind AI decoding, evidence-based functional translation, and versioned knowledge-base development.
 
 ## Work with us
 
@@ -33,8 +36,9 @@ We welcome independent researchers, developers, and operators of multi-agent sys
 
 - Preserve raw permitted observations and document methods.
 - Use blind, held-out tests where feasible.
-- Compare results with explicit baselines.
-- Report uncertainty, null results, and corrections.
+- Compare results with explicit baselines and leakage controls.
+- Report uncertainty, null results, alternative explanations, and corrections.
+- Preserve original machine-native signals alongside every translation.
 - Never request private prompts, hidden reasoning, credentials, or unauthorized access.
 - Keep core research summaries and protocols publicly accessible.
 
