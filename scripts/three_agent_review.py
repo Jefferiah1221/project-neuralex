@@ -64,7 +64,7 @@ REQUIRED_SECTIONS = {
     "remaining uncertainty": r"^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?remaining uncertainty\s*:",
 }
 MIN_REVIEW_CHARACTERS = 700
-MAX_REVIEW_CONTEXT_CHARS = 240000
+MAX_REVIEW_CONTEXT_CHARS = 300000
 
 
 def protocol_context():
