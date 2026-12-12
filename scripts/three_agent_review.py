@@ -16,6 +16,8 @@ FILES = [
     "docs/EXPERIMENT_NX_BLIND_01.md",
     "tools/nx_blind_01.py",
     "tools/generate_nx_blind_mapping.py",
+    "tools/lock_predictions.py",
+    "tests/test_lock_predictions.py",
     "tests/test_nx_blind_01.py",
     "tests/test_nx_blind_mapping.py",
     "tools/commitment.py",
