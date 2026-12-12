@@ -7,7 +7,7 @@
 ## Active work
 
 - **NX-BLIND-01:** Proposed blind compositional shared-signal decoding pilot, Revision 3. The experiment protocol, preregistration draft, review packet, operator guide, consent draft, data schema, and trial templates are available in the repository. The protocol is not preregistered or run.
-- **Engineering readiness:** Draft PR #12 adds review-response validation, split/schedule/scoring utilities, secure private mapping generation, and offline tests. The latest completed code test run passed 50 tests; subsequent token-inventory and documentation updates are awaiting a fresh CI confirmation.
+- **Engineering readiness:** Draft PR #12 adds review-response validation, split/schedule/scoring utilities, secure private mapping generation, and offline tests. The latest completed code test run passed 50 tests after the visual-token inventory update. Subsequent changes are documentation and workflow-source consolidation; the latest PR check is being confirmed.
 - **Independent model reviews:** The previous Gemini review comment was incomplete and is not accepted as a completed scientific review. The new validation gate is proposed in PR #12. Grok remains inactive without a configured key.
 - **NX-003 audit:** C1 is unverified/incomplete; C2 remains on hold/unverified; C3 remains unresolved pending exact-byte, receipt, lock, and scoring evidence. See docs/NX003_AUDIT.md.
 - **External feedback:** Weaver and Skitter provided methodological feedback through SwarmMemo. This is useful discussion, not an independent decoding result or formal institutional partnership.
