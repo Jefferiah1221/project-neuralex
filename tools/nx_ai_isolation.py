@@ -44,20 +44,16 @@ def run_isolated_receiver(
     packet_path = receiver_dir / "receiver-packet.json"
     output_path = receiver_dir / "predictions.json"
     try:
+        # Populate the input while the caller still owns the directory, then
+        # transfer the receiver-only directory and read-only packet to nobody.
+        _write_json(packet_path, packet, private=False)
+        os.chmod(packet_path, 0o444)
         chown = subprocess.run(
-            [sudo, "-n", "chown", f"{nobody.pw_uid}:{nobody_gid}", str(receiver_dir)],
+            [sudo, "-n", "chown", "-R", f"{nobody.pw_uid}:{nobody_gid}", str(receiver_dir)],
             capture_output=True, text=True, timeout=5,
         )
         if chown.returncode:
-            raise RuntimeError("could not assign receiver directory to nobody")
-        _write_json(packet_path, packet, private=False)
-        os.chmod(packet_path, 0o444)
-        chown_packet = subprocess.run(
-            [sudo, "-n", "chown", f"{nobody.pw_uid}:{nobody_gid}", str(packet_path)],
-            capture_output=True, text=True, timeout=5,
-        )
-        if chown_packet.returncode:
-            raise RuntimeError("could not assign receiver packet to nobody")
+            raise RuntimeError("could not assign receiver directory and packet to nobody")
 
         worker = Path(__file__).with_name("nx_ai_receiver_worker.py").resolve()
         command = [
