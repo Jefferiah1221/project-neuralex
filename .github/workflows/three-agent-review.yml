@@ -25,7 +25,7 @@ jobs:
       - name: Check out current NX-BLIND-01 review branch
         uses: actions/checkout@v4
         with:
-          ref: review/nx-blind-01-analysis-and-audit
+          ref: main
           path: review-source
 
       - name: Set up Python
