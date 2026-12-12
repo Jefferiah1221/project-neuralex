@@ -19,6 +19,14 @@ REQUIRED_COLUMNS = (
     "confidence_1_to_5",
     "prediction_timestamp_utc",
 )
+OPTIONAL_COLUMNS = {
+    "receiver_model_provider",
+    "receiver_model_version",
+    "interface",
+    "notes_non_sensitive",
+}
+ALLOWED_COLUMNS = set(REQUIRED_COLUMNS) | OPTIONAL_COLUMNS
+EXPECTED_TEST_TRIAL_IDS = {f"TST-{index:02d}" for index in range(1, 33)}
 
 
 def read_and_validate_csv(path):
@@ -27,6 +35,11 @@ def read_and_validate_csv(path):
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             raise ValueError("prediction CSV has no header")
+        if len(reader.fieldnames) != len(set(reader.fieldnames)):
+            raise ValueError("prediction CSV contains duplicate column names")
+        unexpected = [column for column in reader.fieldnames if column not in ALLOWED_COLUMNS]
+        if unexpected:
+            raise ValueError("prediction CSV contains unexpected columns: " + ", ".join(unexpected))
         missing = [column for column in REQUIRED_COLUMNS if column not in reader.fieldnames]
         if missing:
             raise ValueError("prediction CSV is missing columns: " + ", ".join(missing))
@@ -71,6 +84,13 @@ def read_and_validate_csv(path):
         if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
             raise ValueError(f"row {row_number} timestamp must include UTC timezone")
 
+    if seen_trial_ids != EXPECTED_TEST_TRIAL_IDS:
+        missing = sorted(EXPECTED_TEST_TRIAL_IDS - seen_trial_ids)
+        unexpected = sorted(seen_trial_ids - EXPECTED_TEST_TRIAL_IDS)
+        raise ValueError(
+            f"prediction trial IDs do not match the frozen test schedule; "
+            f"missing={missing}, unexpected={unexpected}"
+        )
     return rows
 
 
@@ -94,7 +114,11 @@ def canonical_prediction_bytes(rows, run_id, protocol_revision="3"):
 def write_exclusive(path, content, mode=0o600):
     """Create a new file without overwriting an existing path."""
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700 if mode == 0o600 else 0o755)
+    if mode == 0o600 and (path.parent.stat().st_mode & 0o077):
+        raise PermissionError(
+            f"private artifact directory must not be group/world accessible: {path.parent}"
+        )
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     try:
         with os.fdopen(descriptor, "wb") as handle:
@@ -112,8 +136,10 @@ def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protoco
     receipt_json = Path(receipt_json)
     if output_json.resolve() == receipt_json.resolve():
         raise ValueError("prediction file and receipt paths must be different")
-    if not run_id or not run_id.strip():
+    if not isinstance(run_id, str) or not run_id.strip():
         raise ValueError("run_id must be a non-empty string")
+    if not isinstance(protocol_revision, (str, int)) or not str(protocol_revision).strip():
+        raise ValueError("protocol_revision must be a non-empty string or integer")
 
     rows = read_and_validate_csv(input_csv)
     for row_number, row in enumerate(rows, start=2):
