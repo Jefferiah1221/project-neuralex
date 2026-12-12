@@ -62,10 +62,16 @@ This is a stronger OS-level boundary for trusted, fixed synthetic code, but **no
 
 Before using real model adapters or untrusted code, upgrade this to a restricted container or mount namespace with an explicit read-only filesystem, private writable output mount, no credentials, cgroup resource limits, auditable network egress, and independent security review.
 
+## Related readiness artifacts
+
+- The receiver-packet and Rosetta-entry schemas are validated against JSON Schema Draft 2020-12 by `tests/test_schema_contracts.py`.
+- The future live-study design is in `docs/NX_AI_01_PREREGISTRATION_DRAFT.md`. It is a planning draft only and has not been frozen or submitted.
+- Independent review scope and current status are recorded in `docs/reviews/INDEPENDENT_REVIEW_BRIEF.md` and `docs/reviews/REVIEW_STATUS.md`.
+
 ## Next engineering stage
 
-1. Add a restricted mount/container boundary and cgroup resource limits.
-2. Add full JSON Schema validation and adversarial malformed-packet tests.
-3. Draft NX-AI-01 preregistered scoring, model metadata, and cross-family replication requirements.
-4. Complete independent adversarial review of the protocol, architecture, and harness.
+1. Add a restricted mount/container boundary and cgroup resource limits before any untrusted receiver code or live model adapter.
+2. Complete independent adversarial review of exact PR #13, #14, and #15 source revisions.
+3. Freeze the selected live-study tier, task-space design, sample size, success thresholds, and analysis plan only after review.
+4. Complete a full synthetic operator rehearsal including exact signal matching, commitments, prediction locks, and auditor scoring.
 5. Only after separate approval, implement opt-in model-provider adapters. They must never run in ordinary CI or unit tests.
