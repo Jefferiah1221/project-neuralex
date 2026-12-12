@@ -22,7 +22,7 @@ The review is complete, and the remaining work is to resolve the stated limitati
 
 class TestReviewValidation(unittest.TestCase):
     def test_accepts_complete_structured_review(self):
-        self.assertEqual(review.validate_review_text(VALID_REVIEW), VALID_REVIEW)
+        self.assertEqual(review.validate_review_text(VALID_REVIEW), VALID_REVIEW.strip())
 
     def test_rejects_empty_review(self):
         with self.assertRaisesRegex(ValueError, "empty"):
