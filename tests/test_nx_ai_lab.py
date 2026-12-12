@@ -1,5 +1,6 @@
 """Offline tests for the first NX-AI-01 agent-lab harness."""
 import json
+import os
 import pathlib
 import tempfile
 import unittest
@@ -18,6 +19,8 @@ class TestNXAILab(unittest.TestCase):
             self.assertEqual(result["training_presentations"], 16)
             self.assertEqual(result["held_out_presentations"], 16)
             self.assertTrue(result["prediction_lock_verified"])
+            self.assertNotEqual(result["receiver_isolation"]["receiver_uid"], os.getuid())
+            self.assertEqual(result["receiver_isolation"]["network_namespace"], "created with unshare --net")
             self.assertEqual(result["score"]["correct_presentations"], 16)
             self.assertEqual(result["score"]["accuracy"], 1.0)
             self.assertEqual(result["external_api_calls"], 0)
@@ -82,6 +85,20 @@ class TestNXAILab(unittest.TestCase):
         predictions = nx_ai_lab.RuleBasedBaselineReceiver().predict(packet)
         score = nx_ai_lab._audit_and_score(predictions, truth)
         self.assertLess(score["correct_presentations"], 16)
+
+    def test_receiver_runs_unprivileged_and_cannot_read_private_sentinel(self):
+        from nx_ai_isolation import run_isolated_receiver
+        with tempfile.TemporaryDirectory() as directory:
+            os.chmod(directory, 0o700)
+            sentinel = pathlib.Path(directory) / "sender-secret.txt"
+            sentinel.write_text("private mapping must not be readable", encoding="utf-8")
+            os.chmod(sentinel, 0o600)
+            _, packet, _ = nx_ai_lab._make_sender(24)
+            predictions, metadata = run_isolated_receiver(packet, str(sentinel))
+            self.assertEqual(len(predictions), 16)
+            self.assertNotEqual(metadata["receiver_uid"], os.getuid())
+            self.assertEqual(metadata["private_path_probe"], "blocked")
+            self.assertEqual(metadata["network_namespace"], "created with unshare --net")
 
     def test_seed_reproducibility(self):
         mapping_a, packet_a, truth_a = nx_ai_lab._make_sender(23)
