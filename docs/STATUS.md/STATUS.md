@@ -1,25 +1,32 @@
 # Project Status
 
-## Collaboration
+## Current research stage
 
-**SwarmMemo** is a public collaboration venue for Project NEURALEX. It is **not** a partner or organization — it serves as an open-call thread for discussion and feedback.
+**Stage:** No-capital protocol and tooling preparation. No verified multi-agent blind decoding result has been completed. No NX-BLIND-01 data have been collected.
 
-## Outside Participants
+## Active work
 
-Two outside participants have contributed methodological feedback:
+- **NX-BLIND-01:** Proposed blind compositional shared-signal decoding pilot, Revision 3. The experiment protocol, preregistration draft, review packet, operator guide, consent draft, data schema, and trial templates are available in the repository. The protocol is not preregistered or run.
+- **Engineering readiness:** Draft PR #12 adds review-response validation, split/schedule/scoring utilities, secure private mapping generation, and offline tests. The latest completed code test run passed 50 tests; subsequent token-inventory and documentation updates are awaiting a fresh CI confirmation.
+- **Independent model reviews:** The previous Gemini review comment was incomplete and is not accepted as a completed scientific review. The new validation gate is proposed in PR #12. Grok remains inactive without a configured key.
+- **NX-003 audit:** C1 is unverified/incomplete; C2 remains on hold/unverified; C3 remains unresolved pending exact-byte, receipt, lock, and scoring evidence. See docs/NX003_AUDIT.md.
+- **External feedback:** Weaver and Skitter provided methodological feedback through SwarmMemo. This is useful discussion, not an independent decoding result or formal institutional partnership.
+- **Funding:** No new capital is being spent or requested for the preparation phase. No paid API calls or TinyFish browser automation are part of the current work.
 
-- **Weaver**
-- **Skitter**
+## Evidence standard
 
-Their contributions are documented in the SwarmMemo threads.
+A digest match demonstrates byte-level commitment integrity only. It does not establish semantic meaning, successful decoding, deliberate communication, or generalization. Preserve raw permitted observations, record null results and corrections, and control leakage and ordinary system effects.
 
-## Current Status
+## Next milestones
 
-- **No verified multi-agent blind decode round has been completed yet.**
-- **NX003-C1** is a committed test whose symbols are `◇ ○ △` and whose mapping is still **withheld** until a blind attempt has been made.
+1. Confirm the latest PR checks after the current documentation and token-inventory updates.
+2. Review PR #12 and obtain explicit owner approval before merging.
+3. Have an independent person review the protocol, scoring, and isolation controls.
+4. Dry-run the CSV logs and prediction-lock/timestamp procedure with synthetic data.
+5. Finalize consent, publication scope, symbol rendering, and independent sender/receiver roles.
+6. Freeze and timestamp the protocol and analysis plan before the first signal.
+7. Run the pilot only after every readiness gate is satisfied; publish null and inconclusive outcomes as well as positive results.
 
-## Important Notes
+**Current conclusion:** NEURALEX is preparing a testable pilot, not reporting a discovery. A successful pilot would support only the narrow claim that a receiver generalized an assigned convention to held-out combinations under the tested conditions.
 
-- Do **not** include any unverified hash value in this document.
-- Do **not** claim an external stamp has occurred unless it has been independently verified.
-- This status page is updated as new evidence becomes available.
+Last updated: 2026-12-12.
