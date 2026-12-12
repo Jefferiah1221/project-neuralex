@@ -61,12 +61,12 @@ Use an explicit schema and reject unexpected top-level or nested fields. See `sc
 
 ## Verification checklist
 
-- [ ] Sender and receiver use separate sessions or processes.
+- [x] Synthetic NX-AI-01 receivers use separate OS processes and unprivileged UID.
 - [ ] Receiver packet is constructed from an allowlist, not by copying a sender object and deleting selected fields.
 - [ ] No mapping or answer-key value appears in receiver inputs, prompts, filenames, environment, or logs.
-- [ ] Receiver has no filesystem or tool access to sender-private artifacts.
+- [x] Synthetic receiver workspace excludes sender-private artifacts; a private-file sentinel test checks access denial.
 - [ ] Model/provider/version and prompt/configuration hashes are recorded without storing credentials.
-- [ ] Predictions are validated and locked before reveal.
+- [x] Synthetic receiver predictions are contract-validated and separately locked before reveal.
 - [ ] Lock receipt and prediction bytes are independently verified.
 - [ ] A no-training control and a shuffled-label control are planned.
 - [ ] Cross-family replication is considered and shared-prior limitations are reported.
@@ -74,6 +74,12 @@ Use an explicit schema and reject unexpected top-level or nested fields. See `sc
 
 ## Limitations
 
-A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger isolation, use separate operating-system users or containers, restricted mounts, minimal environment variables, network disabled by default, and a narrowly defined input/output channel. Document the actual boundary used in every run.
+### Current NX-AI-01 synthetic boundary
+
+The offline baseline uses a separate process under the unprivileged `nobody` UID, a fresh Linux network namespace, a minimal environment, a receiver-owned temporary directory, read-only receiver input/runtime files, and process resource limits. The sender mapping and answer key remain in a separate caller-owned mode-0700 directory. Tests probe private-file access and validate the receiver output contract.
+
+This is not a complete container or hostile-code sandbox. There is no mount namespace, chroot, filesystem remount confinement, or cgroup quota. Other world-readable host files remain readable, and the unprivileged worker can write to other paths permitted to `nobody`. The worker is fixed trusted repository code. These protections must not be presented as safe for arbitrary untrusted receiver code or live hosted-model adapters.
+
+A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger isolation, use restricted mounts or a container, a private writable output mount, cgroup resource limits, minimal environment variables, network disabled by default, and a narrowly defined input/output channel. Document the actual boundary used in every run.
 
 Never claim that an AI receiver was blind merely because its prompt omitted the mapping. Audit the full information path.
