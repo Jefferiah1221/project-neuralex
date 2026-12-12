@@ -28,6 +28,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
 - [NX-BLIND-01 split/scoring utilities](tools/nx_blind_01.py)
 - [Private mapping generator](tools/generate_nx_blind_mapping.py)
+- [Prediction lock utility](tools/lock_predictions.py)
 - [Contributing](CONTRIBUTING.md)
 
 ## Research branches
