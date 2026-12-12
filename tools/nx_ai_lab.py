@@ -119,25 +119,122 @@ def _make_sender(seed: int) -> tuple[dict[str, str], dict[str, Any], dict[str, A
 
 
 def validate_receiver_packet(packet: dict[str, Any]) -> None:
-    """Strict allowlist validation; reject unknown fields rather than silently ignore."""
+    """Strict type- and allowlist validation for the receiver input contract."""
     required = {"run_id", "protocol_version", "task", "training_examples", "held_out_signals"}
     if not isinstance(packet, dict) or set(packet) != required:
         raise ValueError("receiver packet has missing or unexpected top-level fields")
+    for field in ("run_id", "protocol_version"):
+        if not isinstance(packet[field], str) or not packet[field]:
+            raise ValueError(f"{field} must be a non-empty string")
+
     task = packet["task"]
     if not isinstance(task, dict) or set(task) != {"description", "candidate_space", "output_contract"}:
         raise ValueError("receiver task has missing or unexpected fields")
-    for row in packet["training_examples"]:
+    if not isinstance(task["description"], str) or not task["description"]:
+        raise ValueError("task description must be a non-empty string")
+    candidate_space = task["candidate_space"]
+    if not isinstance(candidate_space, list) or not candidate_space:
+        raise ValueError("candidate_space must be a non-empty list")
+    candidates: set[tuple[str, str]] = set()
+    for candidate in candidate_space:
+        if not isinstance(candidate, dict) or set(candidate) != {"A", "B"}:
+            raise ValueError("candidate_space entries must contain exactly A and B")
+        if not all(isinstance(candidate[axis], str) and candidate[axis] for axis in ("A", "B")):
+            raise ValueError("candidate values must be non-empty strings")
+        pair = (candidate["A"], candidate["B"])
+        if pair in candidates:
+            raise ValueError("candidate_space contains duplicate pairs")
+        candidates.add(pair)
+    contract = task["output_contract"]
+    if not isinstance(contract, dict) or set(contract) != {"prediction_field", "confidence_scale"}:
+        raise ValueError("output_contract has missing or unexpected fields")
+    if not all(isinstance(value, str) and value for value in contract.values()):
+        raise ValueError("output_contract values must be non-empty strings")
+
+    training = packet["training_examples"]
+    held_out = packet["held_out_signals"]
+    if not isinstance(training, list) or not isinstance(held_out, list) or not held_out:
+        raise ValueError("training_examples and non-empty held_out_signals must be arrays")
+    seen_ids: set[str] = set()
+    for row in training:
         if not isinstance(row, dict) or set(row) != {"trial_id", "signal", "label"}:
             raise ValueError("invalid training example fields")
+        if not isinstance(row["trial_id"], str) or not row["trial_id"] or row["trial_id"] in seen_ids:
+            raise ValueError("training trial IDs must be unique non-empty strings")
+        seen_ids.add(row["trial_id"])
         if not isinstance(row["signal"], list) or len(row["signal"]) != 2:
             raise ValueError("training signal must contain exactly two tokens")
-        if set(row["label"]) != {"A", "B"}:
-            raise ValueError("training label must contain A and B")
-    for row in packet["held_out_signals"]:
+        if any(not isinstance(token, str) or not token for token in row["signal"]):
+            raise ValueError("signal tokens must be non-empty strings")
+        if row["signal"][0] == row["signal"][1]:
+            raise ValueError("signal pair must contain distinct tokens")
+        label = row["label"]
+        if not isinstance(label, dict) or set(label) != {"A", "B"}:
+            raise ValueError("training label must contain exactly A and B")
+        if not all(isinstance(label[axis], str) and label[axis] for axis in ("A", "B")):
+            raise ValueError("training label values must be non-empty strings")
+        if not any(label["A"] == a and label["B"] == b for a, b in candidates):
+            raise ValueError("training label is outside the declared candidate space")
+
+    for row in held_out:
         if not isinstance(row, dict) or set(row) != {"trial_id", "signal"}:
             raise ValueError("invalid held-out signal fields")
+        if not isinstance(row["trial_id"], str) or not row["trial_id"] or row["trial_id"] in seen_ids:
+            raise ValueError("held-out trial IDs must be unique and distinct from training IDs")
+        seen_ids.add(row["trial_id"])
         if not isinstance(row["signal"], list) or len(row["signal"]) != 2:
             raise ValueError("held-out signal must contain exactly two tokens")
+        if any(not isinstance(token, str) or not token for token in row["signal"]):
+            raise ValueError("held-out signal tokens must be non-empty strings")
+        if row["signal"][0] == row["signal"][1]:
+            raise ValueError("held-out signal pair must contain distinct tokens")
+
+
+def validate_predictions(
+    predictions: list[dict[str, Any]], receiver_packet: dict[str, Any]
+) -> None:
+    """Validate receiver output values and exact held-out trial coverage."""
+    import math
+
+    if not isinstance(predictions, list):
+        raise ValueError("receiver predictions must be a list")
+    held_out = receiver_packet["held_out_signals"]
+    expected_ids = {row["trial_id"] for row in held_out}
+    actual_ids: set[str] = set()
+    allowed_values = {
+        axis: {candidate[axis] for candidate in receiver_packet["task"]["candidate_space"]}
+        for axis in ("A", "B")
+    }
+    if len(predictions) != len(expected_ids):
+        raise ValueError("receiver prediction count does not match held-out count")
+    for row in predictions:
+        if not isinstance(row, dict) or set(row) != {"trial_id", "prediction", "confidence", "abstained"}:
+            raise ValueError("receiver prediction has missing or unexpected fields")
+        trial_id = row["trial_id"]
+        if not isinstance(trial_id, str) or trial_id not in expected_ids or trial_id in actual_ids:
+            raise ValueError("receiver prediction IDs must exactly cover held-out trials once")
+        actual_ids.add(trial_id)
+        confidence = row["confidence"]
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+            raise ValueError("prediction confidence must be numeric")
+        if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            raise ValueError("prediction confidence must be finite and between 0 and 1")
+        if not isinstance(row["abstained"], bool):
+            raise ValueError("abstained must be boolean")
+        prediction = row["prediction"]
+        if row["abstained"]:
+            if prediction is not None:
+                raise ValueError("abstaining prediction must have a null prediction")
+        else:
+            if not isinstance(prediction, dict) or set(prediction) != {"A", "B"}:
+                raise ValueError("non-abstaining prediction must contain exactly A and B")
+            if any(
+                not isinstance(prediction[axis], str) or prediction[axis] not in allowed_values[axis]
+                for axis in ("A", "B")
+            ):
+                raise ValueError("prediction contains a value outside the candidate space")
+    if actual_ids != expected_ids:
+        raise ValueError("receiver predictions do not cover the held-out trials")
 
 
 class RuleBasedBaselineReceiver:
