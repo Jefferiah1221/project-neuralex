@@ -56,6 +56,28 @@ class TestThreeAgentReviewPreparation(unittest.TestCase):
         ):
             self.assertIn(expected, context)
 
+    def test_review_context_fails_instead_of_silently_truncating(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "review-fixture.md").write_text("complete source payload", encoding="utf-8")
+            originals = (review.ROOT, review.PR13_ROOT, review.PR14_ROOT, review.PR15_ROOT)
+            original_files = (review.MAIN_FILES, review.PR13_FILES, review.PR14_FILES, review.PR15_FILES)
+            try:
+                review.ROOT = root
+                review.PR13_ROOT = root
+                review.PR14_ROOT = root
+                review.PR15_ROOT = root
+                review.MAIN_FILES = ["review-fixture.md"]
+                review.PR13_FILES = []
+                review.PR14_FILES = []
+                review.PR15_FILES = []
+                with patch.object(review, "MAX_REVIEW_CONTEXT_CHARS", 10):
+                    with self.assertRaisesRegex(RuntimeError, "rather than silently omitting"):
+                        review.protocol_context()
+            finally:
+                review.ROOT, review.PR13_ROOT, review.PR14_ROOT, review.PR15_ROOT = originals
+                review.MAIN_FILES, review.PR13_FILES, review.PR14_FILES, review.PR15_FILES = original_files
+
     def test_agent_prompts_cover_all_three_draft_prs(self):
         context = "fixture source context"
         for agent in ("Grok", "Gemini"):
