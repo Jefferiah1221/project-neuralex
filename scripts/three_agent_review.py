@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Run independent Grok and Gemini reviews of the public NEURALEX protocol."""
+import json
+import os
+import pathlib
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(os.environ.get("NEURALEX_SOURCE_DIR", "review-source"))
+REPO = os.environ["GITHUB_REPOSITORY"]
+GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
+
+FILES = [
+    "docs/EXPERIMENT_NX_BLIND_01.md",
+    "docs/PREREGISTRATION_DRAFT.md",
+    "docs/REVIEW_PACKET.md",
+    "docs/NX003_AUDIT.md",
+    "tools/commitment.py",
+    "tests/test_commitment.py",
+]
+
+def protocol_context():
+    parts = []
+    for rel in FILES:
+        path = ROOT / rel
+        if path.is_file():
+            content = path.read_text(encoding="utf-8")
+            parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
+    if not parts:
+        raise RuntimeError(f"No protocol files found under {ROOT}")
+    return "\n".join(parts)[:65000]
+
+def http_json(url, headers, payload=None, timeout=120):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method="GET" if payload is None else "POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:3000]
+        safe_url = url.split("?", 1)[0]
+        raise RuntimeError(f"HTTP {exc.code} from {safe_url}: {detail}") from exc
+
+def build_prompt(agent, context):
+    role = (
+        "You are Grok acting as an independent adversarial challenger. Find the strongest alternative explanations, leakage, design flaws, and unsupported claims."
+        if agent == "Grok" else
+        "You are Gemini acting as an independent technical and statistical verifier. Reproduce calculations, inspect implementation logic, and identify testable gaps."
+    )
+    return f"""{role}
+
+Project NEURALEX task: independently review NX-BLIND-01 Revision 3 before reading any other agent's review.
+Use only the public repository material included below. Do not claim to have run code or tests unless you actually can from the supplied text; state what you could and could not verify.
+
+Review:
+1. The claimed 72 qualifying splits, graph degree/connectivity, and split selection.
+2. Whether token role/value identifiability follows from the training graph.
+3. The four-repeat plurality chance calculation, with ties counted incorrect.
+4. Trial counts, AB/BA balance, lock/reveal, commitment canonicalization, and leakage.
+5. Strongest competing explanations and confounds.
+6. Exact corrections with file/section references.
+
+Return a concise, structured report:
+- Verdict: GO / REVISE / STOP
+- Critical / major / minor issues
+- Calculations and derivations
+- Tests actually performed (or explicitly none)
+- Exact edits recommended
+- Remaining uncertainty
+
+This is review only. No experiment, public claim, spending, or merge is authorized. Never request secrets, credentials, private prompts, or hidden reasoning.
+
+PUBLIC PROJECT MATERIAL:
+{context}
+"""
+
+def call_grok(prompt):
+    key = os.environ["XAI_API_KEY"]
+    model = os.environ.get("XAI_MODEL", "grok-4.7")
+    result = http_json(
+        "https://api.x.ai/v1/chat/completions",
+        {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        {"model": model, "messages": [{"role": "user", "content": prompt}],
+         "temperature": 0.2, "max_completion_tokens": 4500, "n": 1},
+    )
+    return result["choices"][0]["message"]["content"], model
+
+def call_gemini(prompt):
+    key = os.environ["GEMINI_API_KEY"]
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    result = http_json(
+        url, {"Content-Type": "application/json", "x-goog-api-key": key},
+        {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4500}},
+    )
+    text = "".join(p.get("text", "") for p in result["candidates"][0]["content"]["parts"])
+    return text, model
+
+def post_issue_comment(issue_number, body):
+    url = f"https://api.github.com/repos/{REPO}/issues/{issue_number}/comments"
+    http_json(url, {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+    }, {"body": body}, timeout=60)
+
+def main():
+    context = protocol_context()
+    for agent, issue, caller in [
+        ("Grok", 7, call_grok),
+        ("Gemini", 8, call_gemini),
+    ]:
+        print(f"Requesting independent {agent} review...")
+        review, model = caller(build_prompt(agent, context))
+        if not review.strip():
+            raise RuntimeError(f"{agent} returned an empty review")
+        comment = (
+            f"## Automated independent review — {agent}\n\n"
+            f"- Model: `{model}`\n"
+            f"- Source: public NEURALEX protocol files checked out by this workflow\n"
+            f"- Run: `{os.environ.get('GITHUB_RUN_ID', 'local')}`\n\n"
+            f"> This is an API-generated review, not a human review. It is not proof of correctness. "
+            f"Claims about tests are limited to what the model explicitly reports.\n\n"
+            f"{review.strip()}"
+        )
+        post_issue_comment(issue, comment)
+        print(f"Posted {agent} review to issue #{issue}")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise

@@ -1,0 +1,56 @@
+name: Three-agent independent reviews
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 14 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: neuralex-three-agent-reviews
+  cancel-in-progress: false
+
+jobs:
+  independent-reviews:
+    if: ${{ vars.NEURALEX_ENABLE_PAID_AGENTS == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out automation
+        uses: actions/checkout@v4
+
+      - name: Check out current NX-BLIND-01 review branch
+        uses: actions/checkout@v4
+        with:
+          ref: review/nx-blind-01-analysis-and-audit
+          path: review-source
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify API credentials are configured
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$XAI_API_KEY" ] || [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add XAI_API_KEY and GEMINI_API_KEY as repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Run independent reviews and publish to assigned issues
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          XAI_MODEL: grok-4.7
+          GEMINI_MODEL: gemini-3.8-flash
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          NEURALEX_SOURCE_DIR: review-source
+        run: python scripts/three_agent_review.py
