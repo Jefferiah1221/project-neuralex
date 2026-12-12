@@ -39,7 +39,7 @@ def validate_training_split(training_indices):
     indices = tuple(training_indices)
     if len(indices) != TRAINING_SIZE or len(set(indices)) != TRAINING_SIZE:
         return False
-    if any(not isinstance(index, int) or index < 0 or index >= MEANING_COUNT for index in indices):
+    if any(not isinstance(index, int) or isinstance(index, bool) or index < 0 or index >= MEANING_COUNT for index in indices):
         return False
 
     training = set(indices)
@@ -122,6 +122,11 @@ def build_signal(symbol_to_value, meaning, order):
         raise ValueError("meaning must be a valid (A-value, B-value) pair")
     if order not in ("AB", "BA"):
         raise ValueError("order must be AB or BA")
+    expected_values = {f"A{value + 1}" for value in ATTRIBUTE_VALUES} | {
+        f"B{value + 1}" for value in ATTRIBUTE_VALUES
+    }
+    if len(symbol_to_value) != 8 or set(symbol_to_value.values()) != expected_values:
+        raise ValueError("mapping must be a bijection over all eight attribute values")
     value_to_symbol = {value: symbol for symbol, value in symbol_to_value.items()}
     a_symbol = value_to_symbol.get(f"A{meaning[0] + 1}")
     b_symbol = value_to_symbol.get(f"B{meaning[1] + 1}")
@@ -146,11 +151,24 @@ def create_phase_schedules(split_seed, order_seed):
     }
 
 
+def _normalize_meaning_pair(meaning):
+    """Validate and normalize a predicted (A-index, B-index) pair."""
+    if not isinstance(meaning, (tuple, list)) or len(meaning) != 2:
+        raise ValueError("each prediction must be a two-value (A-index, B-index) pair")
+    a_value, b_value = meaning
+    if any(
+        not isinstance(value, int) or isinstance(value, bool) or value not in ATTRIBUTE_VALUES
+        for value in (a_value, b_value)
+    ):
+        raise ValueError("predicted A and B values must each be integers from 0 through 3")
+    return (a_value, b_value)
+
+
 def plurality_result(predictions):
     """Return the unique plurality winner, or None when the highest count is tied."""
     if len(predictions) != REPEATS_PER_MEANING:
         raise ValueError("exactly four predictions are required per held-out meaning")
-    counts = Counter(tuple(prediction) for prediction in predictions)
+    counts = Counter(_normalize_meaning_pair(prediction) for prediction in predictions)
     highest = max(counts.values())
     winners = [prediction for prediction, count in counts.items() if count == highest]
     return winners[0] if len(winners) == 1 else None
@@ -160,13 +178,13 @@ def score_held_out(held_out_meanings, predictions_by_meaning):
     """Score fixed four-repeat predictions; ties are incorrect for the plurality endpoint."""
     rows = []
     for meaning in held_out_meanings:
-        expected = tuple(meaning)
+        expected = _normalize_meaning_pair(meaning)
         predictions = predictions_by_meaning.get(expected)
         if predictions is None:
             raise ValueError(f"missing predictions for held-out meaning {expected}")
         if len(predictions) != REPEATS_PER_MEANING:
             raise ValueError(f"meaning {expected} must have exactly four predictions")
-        normalized = [tuple(prediction) for prediction in predictions]
+        normalized = [_normalize_meaning_pair(prediction) for prediction in predictions]
         presentation_correct = [prediction == expected for prediction in normalized]
         winner = plurality_result(normalized)
         rows.append({
