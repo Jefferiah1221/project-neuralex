@@ -70,12 +70,12 @@ def protocol_context():
     def add_group(label, root, files, revision_env):
         nonlocal loaded_files
         revision = os.environ.get(revision_env, "unknown")
-        parts.append(f"\\n\\n===== SOURCE GROUP: {label}; COMMIT: {revision} =====")
+        parts.append(f"\n\n===== SOURCE GROUP: {label}; COMMIT: {revision} =====")
         for rel in files:
             path = root / rel
             if path.is_file():
                 content = path.read_text(encoding="utf-8")
-                parts.append(f"\\n\\n===== {label}/{rel} =====\\n{content[:14000]}")
+                parts.append(f"\n\n===== {label}/{rel} =====\n{content[:14000]}")
                 loaded_files += 1
 
     add_group("main-protocol", ROOT, MAIN_FILES, "NEURALEX_MAIN_SHA")
@@ -84,7 +84,7 @@ def protocol_context():
     add_group("PR-15-lock-hardening", PR15_ROOT, PR15_FILES, "NEURALEX_PR15_SHA")
     if loaded_files == 0:
         raise RuntimeError("No review source files found in the selected checkouts")
-    return "\\n".join(parts)[:140000]
+    return "\n".join(parts)[:140000]
 
 
 def http_json(url, headers, payload=None, timeout=120, retries=0):
