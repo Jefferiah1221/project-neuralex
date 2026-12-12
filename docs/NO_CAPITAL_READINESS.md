@@ -47,7 +47,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Draft a prediction-lock receipt template and data-separation schema.
 - [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
 - [x] Prepare sender, receiver-prediction, and deviation log templates.
-- [ ] Test the trial log and scoring sheet using synthetic data.
+- [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).\n- [ ] Test the CSV trial log and prediction-lock timestamp procedure using synthetic data.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
