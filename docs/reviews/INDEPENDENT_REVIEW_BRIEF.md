@@ -15,7 +15,10 @@ Review the repository and open draft pull requests as separate artifacts:
 2. **PR #14 — NX-BLIND-01 synthetic dry-run**
    - Schedule/split generation, synthetic mapping, commitment, prediction lock, and scoring.
    - Explicitly distinguish the synthetic oracle (which knows the mapping) from a blind AI receiver.
-3. **Existing main-branch protocol and historical review material**
+3. **PR #15 — NX-BLIND-01 prediction-lock hardening**
+   - Exact test trial-ID coverage, CSV header allowlist, and private artifact directory checks.
+   - Mapping generator private-directory enforcement.
+4. **Existing main-branch protocol and historical review material**
    - Identify exact source paths and commit SHAs before making claims.
    - Check whether old protocol assumptions match the current implementation.
    - Do not silently reconcile contradictions between branches; report them.
