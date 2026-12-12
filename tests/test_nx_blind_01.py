@@ -96,16 +96,16 @@ class TestOrderSchedule(unittest.TestCase):
 class TestSignalConstruction(unittest.TestCase):
     def test_builds_both_token_orders(self):
         mapping = {
-            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
-            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+            "◇": "A1", "○": "A2", "△": "A3", "□": "A4",
+            "☆": "B1", "⬡": "B2", "⊙": "B3", "✚": "B4",
         }
-        self.assertEqual(nx.build_signal(mapping, (0, 0), "AB"), ("Q7", "C8"))
-        self.assertEqual(nx.build_signal(mapping, (0, 0), "BA"), ("C8", "Q7"))
+        self.assertEqual(nx.build_signal(mapping, (0, 0), "AB"), ("◇", "☆"))
+        self.assertEqual(nx.build_signal(mapping, (0, 0), "BA"), ("☆", "◇"))
 
     def test_rejects_invalid_order(self):
         mapping = {
-            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
-            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+            "◇": "A1", "○": "A2", "△": "A3", "□": "A4",
+            "☆": "B1", "⬡": "B2", "⊙": "B3", "✚": "B4",
         }
         with self.assertRaises(ValueError):
             nx.build_signal(mapping, (0, 0), "AA")
@@ -150,8 +150,8 @@ class TestScoring(unittest.TestCase):
             "synthetic-only-order", split["held_out_indices"]
         )
         mapping = {
-            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
-            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+            "◇": "A1", "○": "A2", "△": "A3", "□": "A4",
+            "☆": "B1", "⬡": "B2", "⊙": "B3", "✚": "B4",
         }
         predictions = {meaning: [] for meaning in split["held_out_meanings"]}
         for row in schedule:
