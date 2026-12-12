@@ -70,11 +70,11 @@ However, no mount namespace, chroot, filesystem remount confinement, or cgroup q
 
 ### Major — prediction-lock hardening was needed
 
-The original NX-BLIND-01 lock validator checked row count and unique trial IDs but did not require the exact scheduled test IDs. It also accepted arbitrary extra CSV columns and did not check that caller-supplied parent directories were private. These weaknesses could produce a valid-looking lock around the wrong set of rows or place private artifacts in an overly permissive directory.
+The original NX-BLIND-01 lock validator checked row count and unique trial IDs but did not require the exact scheduled test IDs, did not verify each row's token pair against the sender-side schedule, accepted arbitrary extra CSV columns, and did not check that caller-supplied parent directories were private. These weaknesses could produce a valid-looking lock around the wrong trials or signals, or place private artifacts in an overly permissive directory.
 
-**Action taken:** Draft PR #15 requires exactly `TST-01` through `TST-32`, rejects duplicate/unexpected headers, and requires private parent directories for lock artifacts and mapping files. GitHub Actions run #208 passed 62 tests.
+**Action taken:** Draft PR #15 now requires exactly `TST-01` through `TST-32`, rejects duplicate/unexpected headers, requires private parent directories for lock artifacts and mapping files, and adds a private expected-signal exporter. The operator CLI requires an expected-signal manifest and verifies the exact token pair for every trial before locking. The manifest contains only trial IDs and raw token pairs—not meaning labels or mapping values. GitHub Actions run #218 passed 67 tests.
 
-**Remaining gap:** The lock tool still validates the allowed token inventory and distinct token pairs, but it does not compare each row's token pair against a private sender-side expected-signal schedule. Before a real trial, add a private expected-signal manifest check or an independently audited scorer that verifies each locked trial ID and raw signal against the sender log.
+**Remaining gap:** The programmatic lock API leaves the expected-signal manifest optional so synthetic internal fixtures can continue to exercise the lock primitive; the operator-facing CLI requires it. Before a real trial, verify that operators use the CLI path, keep schedule/mapping/expected-signal files private, and independently audit the timestamp proof and sender log.
 
 ### Major — independent external reviews remain incomplete
 
