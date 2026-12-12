@@ -14,11 +14,18 @@ ARTIFACT_DIR = pathlib.Path(os.environ.get("NEURALEX_ARTIFACT_DIR", "review-arti
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 FILES = [
     "docs/EXPERIMENT_NX_BLIND_01.md",
+    "tools/nx_blind_01.py",
+    "tools/generate_nx_blind_mapping.py",
+    "tests/test_nx_blind_01.py",
+    "tests/test_nx_blind_mapping.py",
+    "tools/commitment.py",
+    "tests/test_commitment.py",
     "docs/PREREGISTRATION_DRAFT.md",
     "docs/REVIEW_PACKET.md",
     "docs/NX003_AUDIT.md",
-    "tools/commitment.py",
-    "tests/test_commitment.py",
+    "docs/NX_BLIND_01_OPERATOR_GUIDE.md",
+    "docs/NX_BLIND_01_DATA_SCHEMA.md",
+    "docs/NX_BLIND_01_TIMESTAMPING.md",
 ]
 
 REQUIRED_SECTIONS = {
