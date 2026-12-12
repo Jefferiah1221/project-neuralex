@@ -87,8 +87,16 @@ class TestSignalConstruction(unittest.TestCase):
         self.assertEqual(nx.build_signal(mapping, (0, 0), "BA"), ("C8", "Q7"))
 
     def test_rejects_invalid_order(self):
+        mapping = {
+            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
+            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+        }
         with self.assertRaises(ValueError):
-            nx.build_signal({"Q7": "A1", "C8": "B1"}, (0, 0), "AA")
+            nx.build_signal(mapping, (0, 0), "AA")
+
+    def test_rejects_incomplete_mapping(self):
+        with self.assertRaises(ValueError):
+            nx.build_signal({"Q7": "A1", "C8": "B1"}, (0, 0), "AB")
 
 
 class TestScoring(unittest.TestCase):
@@ -115,6 +123,10 @@ class TestScoring(unittest.TestCase):
     def test_requires_four_predictions(self):
         with self.assertRaises(ValueError):
             nx.plurality_result([(0, 1), (0, 1), (0, 1)])
+
+    def test_rejects_malformed_prediction_pair(self):
+        with self.assertRaises(ValueError):
+            nx.plurality_result([(0, 1), (0, 1), (0, 1), (9, 1)])
 
     def test_missing_held_out_predictions_is_rejected(self):
         with self.assertRaises(ValueError):
