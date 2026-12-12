@@ -61,7 +61,7 @@ Use an explicit schema and reject unexpected top-level or nested fields. See `sc
 
 ## Verification checklist
 
-- [x] Synthetic NX-AI-01 receivers use separate OS processes and unprivileged UID.
+- [x] Synthetic NX-AI-01 receivers use separate Docker containers and unprivileged UID/GID.
 - [x] Receiver packet is constructed from an explicit allowlist and validated against the runtime contract and JSON Schema.
 - [x] Sender mapping and answer-key files are not mounted into the receiver container; the container receives only a read-only packet mount and separate output mount.
 - [x] A private-file sentinel test verifies that a sender-side host path is not readable inside the receiver container.
@@ -81,7 +81,5 @@ The offline baseline runs each decoder in a separate Docker container as the unp
 This is stronger than a same-process or process-only boundary, but it is not a virtual machine or a guarantee against host-kernel or container-runtime vulnerabilities. The Docker daemon and host administrator remain trusted. Disk I/O throughput is not separately throttled, and the base image tag is not yet pinned by digest. The worker remains fixed, reviewed synthetic code; do not run arbitrary hostile receiver code or live hosted-model adapters in this harness.
 
 A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger production use, pin and audit the base image digest, add storage I/O quotas, review daemon configuration and seccomp policy, and independently assess the container boundary. Document the exact boundary and image ID used in every run.
-
-A schema validates structure; it does not sandbox a model. A Python callback can access ambient process state unless it is executed in a separately constrained process. For stronger isolation, use restricted mounts or a container, a private writable output mount, cgroup resource limits, minimal environment variables, network disabled by default, and a narrowly defined input/output channel. Document the actual boundary used in every run.
 
 Never claim that an AI receiver was blind merely because its prompt omitted the mapping. Audit the full information path.
