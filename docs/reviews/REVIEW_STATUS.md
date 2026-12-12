@@ -23,6 +23,12 @@ The PR #13 branch now changes the workflow to:
 
 The workflow has **not** been dispatched from this session. Its presence on a draft PR branch does not itself execute it. The current GitHub connector available here supports reading GitHub resources but does not expose a workflow-dispatch action.
 
+## Gemini and Grok workflow
+
+The updated workflow is `.github/workflows/three-agent-review.yml`. To launch it from GitHub Actions, select the `docs/copilot-agent-guidance` ref, set `enable_gemini=true`, and use the default exact branch refs for PRs #13–#15. It requires a repository Actions secret named `GEMINI_API_KEY`. This connector can inspect workflow runs but cannot dispatch one, so a manual GitHub Actions launch is currently required.
+
+Leave `enable_grok=false` unless the xAI secret is configured and the owner explicitly accepts any API charges. If enabled, the workflow sends the same exact-source review context to Grok. The default is off.
+
 ## Copilot Free Chat fallback
 
 The user's Copilot Free plan does not include GitHub's premium Copilot code-review feature. A repository-scoped Copilot Chat review can still be attempted interactively, using `docs/reviews/COPILOT_FREE_CHAT_REVIEW_PROMPT.md`. The prompt asks Copilot to inspect exact revisions for PRs #13–#15 and the main protocol, and to state any source it cannot access. This requires the user to submit it in Copilot Chat; no autonomous session is available from this connection.
