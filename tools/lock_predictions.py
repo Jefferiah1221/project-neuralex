@@ -131,7 +131,7 @@ def create_prediction_lock(input_csv, output_json, receipt_json, run_id, protoco
         "mapping_revealed": False,
         "note": "Local lock receipt only; create and verify an OpenTimestamps proof for the exact predictions file before revealing the mapping.",
     }
-    receipt_bytes = (json.dumps(receipt, sort_keys=True, indent=2) + "\\n").encode("utf-8")
+    receipt_bytes = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode("utf-8")
 
     private_predictions = write_exclusive(output_json, canonical_bytes, 0o600)
     try:
