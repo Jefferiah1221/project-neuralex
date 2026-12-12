@@ -11,7 +11,9 @@ Review the repository and open draft pull requests as separate artifacts:
    - Sender/receiver/auditor role boundaries.
    - Receiver packet allowlist and both JSON Schemas.
    - `tools/nx_ai_lab.py`, `tools/nx_ai_isolation.py`, and `tools/nx_ai_receiver_worker.py`.
-   - `tests/test_nx_ai_lab.py` and `docs/NX_AI_01_OFFLINE_LAB.md`.
+   - `tests/test_nx_ai_lab.py` and `tests/test_schema_contracts.py`.
+   - `docs/NX_AI_01_OFFLINE_LAB.md` and `docs/NX_AI_01_PREREGISTRATION_DRAFT.md`.
+   - The pinned JSON Schema validator and exact-source review workflow changes.
 2. **PR #14 — NX-BLIND-01 synthetic dry-run**
    - Schedule/split generation, synthetic mapping, commitment, prediction lock, and scoring.
    - Explicitly distinguish the synthetic oracle (which knows the mapping) from a blind AI receiver.
@@ -26,6 +28,8 @@ Review the repository and open draft pull requests as separate artifacts:
 ## Required review methods
 
 - Inspect source files, not only README summaries or pull-request descriptions.
+- Review the exact source revisions named in the workflow context headers; report the SHA for every branch inspected.
+- Do not treat a review of main alone as a review of PR #13, #14, or #15.
 - Reproduce relevant calculations independently. Show equations, assumptions, code snippets, or exact commands.
 - Run only offline tests or local static checks that are safe and available. State the environment and exact commands. Never claim to have run tests you did not run.
 - Inspect the full information path: files, permissions, environment, process identity, namespaces, temporary directories, logs, output validation, prediction locks, and answer-key reveal.
