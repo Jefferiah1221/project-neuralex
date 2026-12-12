@@ -46,7 +46,8 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
 - [ ] Test the trial log and scoring sheet using synthetic data.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
-- [x] Draft sender/receiver operator instructions and stop conditions.\n- [ ] Dry-run the operator guide and prepare a deviation log.
+- [x] Draft sender/receiver operator instructions and stop conditions.
+- [ ] Dry-run the operator guide and prepare a deviation log.
 - [ ] Establish a stop rule for leakage, consent, safety, platform, and data-integrity failures.
 - [ ] Choose an appropriate public registry and register the final protocol before collection, if feasible.
 
