@@ -20,7 +20,7 @@ The tool uses Python's `json.dumps` with the following options to produce
 deterministic output:
 
 ```python
-json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
 ```
 
 This means:
@@ -51,6 +51,10 @@ after the above transformation. It does **not** cover:
 different whitespace but identical data will produce the same digest.
 Two files with identical whitespace but different data will produce
 different digests.
+
+## Non-finite values
+
+Non-standard JSON values such as `NaN` and infinity are prohibited with `allow_nan=False`. A mapping containing such a value is rejected rather than committed.
 
 ## One-Byte Negative Control
 
@@ -94,7 +98,7 @@ WARNING:
 ### Run the tests
 
 ```bash
-python -m unittest discover -s tests
+python -m unittest discover -s tests -v
 ```
 
 Or run a single test file:

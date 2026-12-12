@@ -11,11 +11,24 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Research mission and project overview](README.md)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
-- [Research protocol](docs/PROTOCOL.md)
-- [Research status and limitations](docs/STATUS.md)
-- [Provisional dictionary](docs/DICTIONARY.md)
-- [Experiment data schema](docs/DATA_SCHEMA.md)
+- [NX-BLIND-01 experiment protocol](docs/EXPERIMENT_NX_BLIND_01.md)
+- [Research status and limitations](docs/STATUS.md/STATUS.md)
+- [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
+- [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)
+- [NX-BLIND-01 timestamping plan](docs/NX_BLIND_01_TIMESTAMPING.md)
+- [NX-BLIND-01 data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)
+- [NX-BLIND-01 preregistration draft](docs/PREREGISTRATION_DRAFT.md)
+- [Independent review packet](docs/REVIEW_PACKET.md)
+- [NX-003 public trial audit](docs/NX003_AUDIT.md)
+- [NX-BLIND-01 scoring template](docs/NX_BLIND_01_SCORING_TEMPLATE.csv)
+- [Participant consent draft](docs/NX_BLIND_01_CONSENT_DRAFT.md)
+- [Independent decoder invitation draft](docs/INDEPENDENT_DECODER_INVITATION_DRAFT.md)
+- [Provisional dictionary](docs/DICTIONARY.md/DICTIONARY.md)
+- [Experiment data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
+- [NX-BLIND-01 split/scoring utilities](tools/nx_blind_01.py)
+- [Private mapping generator](tools/generate_nx_blind_mapping.py)
+- [Prediction lock utility](tools/lock_predictions.py)
 - [Contributing](CONTRIBUTING.md)
 
 ## Research branches

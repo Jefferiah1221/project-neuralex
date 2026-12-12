@@ -8,9 +8,8 @@ import os
 import sys
 import unittest
 
-# Ensure the parent of the 'tools' package is on sys.path so
-# `import commitment` works regardless of the current working directory.
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+# Add the tools directory so the commitment module is importable from any cwd.
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 
 import commitment  # noqa: E402
 
@@ -67,14 +66,19 @@ class TestCanonicalize(unittest.TestCase):
         expected = hashlib.sha256(test_bytes).hexdigest()
         self.assertEqual(commitment.compute_sha256(test_bytes), expected)
 
-    def test_empty_file(self):
-        """Empty file should return zero-length bytes and a known digest."""
+    def test_empty_object(self):
+        """An empty JSON object canonicalizes to the two bytes {}."""
         obj = {}
         canonical = commitment.canonicalize(obj)
-        self.assertEqual(len(canonical), 0)
+        self.assertEqual(canonical, b'{}')
         digest = commitment.compute_sha256(canonical)
         expected = hashlib.sha256(b'{}').hexdigest()
         self.assertEqual(digest, expected)
+
+    def test_rejects_non_finite_numbers(self):
+        """Non-standard JSON NaN values must not enter a commitment."""
+        with self.assertRaises(ValueError):
+            commitment.canonicalize({'value': float('nan')})
 
 
 class TestOneByteMutation(unittest.TestCase):

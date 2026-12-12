@@ -22,10 +22,10 @@ jobs:
       - name: Check out automation
         uses: actions/checkout@v4
 
-      - name: Check out current NX-BLIND-01 review branch
+      - name: Check out current research materials from main
         uses: actions/checkout@v4
         with:
-          ref: review/nx-blind-01-analysis-and-audit
+          ref: main
           path: review-source
 
       - name: Set up Python
@@ -53,3 +53,12 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           NEURALEX_SOURCE_DIR: review-source
         run: python scripts/three_agent_review.py
+
+      - name: Preserve raw review responses and validation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-diagnostics-${{ github.run_id }}
+          path: review-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
