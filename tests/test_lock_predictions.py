@@ -105,6 +105,18 @@ class TestPredictionLock(unittest.TestCase):
                 "demo-run", expected_signals=make_expected_signals(rows=rows)
             )
             self.assertTrue(receipt["signal_schedule_verified"])
+            expected_bytes = json.dumps(
+                make_expected_signals(rows=rows), sort_keys=True,
+                separators=(",", ":"), ensure_ascii=False,
+            ).encode("utf-8")
+            self.assertEqual(
+                receipt["expected_signal_manifest_sha256"],
+                hashlib.sha256(expected_bytes).hexdigest(),
+            )
+            self.assertEqual(
+                receipt["expected_signal_manifest_canonical_byte_length"],
+                len(expected_bytes),
+            )
 
     def test_rejects_trial_with_signal_not_in_sender_schedule(self):
         with tempfile.TemporaryDirectory() as directory:
