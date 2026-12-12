@@ -39,7 +39,8 @@ def http_json(url, headers, payload=None, timeout=120):
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:3000]
-        raise RuntimeError(f"HTTP {exc.code} from {url}: {detail}") from exc
+        safe_url = url.split("?", 1)[0]
+        raise RuntimeError(f"HTTP {exc.code} from {safe_url}: {detail}") from exc
 
 def build_prompt(agent, context):
     role = (
@@ -88,9 +89,9 @@ def call_grok(prompt):
 def call_gemini(prompt):
     key = os.environ["GEMINI_API_KEY"]
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     result = http_json(
-        url, {"Content-Type": "application/json"},
+        url, {"Content-Type": "application/json", "x-goog-api-key": key},
         {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
          "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4500}},
     )
