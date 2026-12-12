@@ -14,6 +14,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [NX-AI-01 offline agent laboratory](docs/NX_AI_01_OFFLINE_LAB.md)
 - [Independent review brief](docs/reviews/INDEPENDENT_REVIEW_BRIEF.md)
 - [Independent review status](docs/reviews/REVIEW_STATUS.md)
+- [ChatGPT static audit and statistical cross-check](docs/reviews/CHATGPT_STATIC_AUDIT.md)
 - [Agent isolation threat model](docs/AGENT_ISOLATION_THREAT_MODEL.md)
 - [Rosetta evidence record schema](schemas/rosetta-entry.schema.json)
 - [Blind receiver packet schema](schemas/receiver-packet.schema.json)
