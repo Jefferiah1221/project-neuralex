@@ -179,6 +179,52 @@ class RuleBasedBaselineReceiver:
         return predictions
 
 
+class ConstraintIntersectionReceiver:
+    """Independent decoder using per-occurrence constraint intersection.
+
+    For each token, each labeled training edge permits either endpoint role.
+    Intersecting those candidate (axis, value) pairs across occurrences leaves
+    the token's unique role/value when the training design identifies it.
+    This uses a different inference procedure from RuleBasedBaselineReceiver.
+    """
+
+    def predict(self, receiver_packet: dict[str, Any]) -> list[dict[str, Any]]:
+        validate_receiver_packet(receiver_packet)
+        candidates: dict[str, set[tuple[str, str]]] = {}
+        for row in receiver_packet["training_examples"]:
+            permitted = {
+                ("A", row["label"]["A"]),
+                ("B", row["label"]["B"]),
+            }
+            for token in row["signal"]:
+                if token in candidates:
+                    candidates[token].intersection_update(permitted)
+                else:
+                    candidates[token] = set(permitted)
+
+        token_meaning = {
+            token: next(iter(options))
+            for token, options in candidates.items()
+            if len(options) == 1
+        }
+        predictions = []
+        for row in receiver_packet["held_out_signals"]:
+            decoded: dict[str, str] = {}
+            for token in row["signal"]:
+                meaning = token_meaning.get(token)
+                if meaning is not None:
+                    axis, value = meaning
+                    decoded[axis] = value
+            complete = set(decoded) == {"A", "B"}
+            predictions.append({
+                "trial_id": row["trial_id"],
+                "prediction": decoded if complete else None,
+                "confidence": 1.0 if complete else 0.0,
+                "abstained": not complete,
+            })
+        return predictions
+
+
 def _lock_predictions(predictions: list[dict[str, Any]], path: Path, receipt_path: Path) -> dict[str, Any]:
     if not predictions:
         raise ValueError("cannot lock an empty prediction set")
@@ -246,25 +292,46 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
         mapping_path = root / "sender-private-mapping.json"
         truth_path = root / "sender-private-answer-key.json"
         packet_path = root / "receiver-packet.json"
-        predictions_path = root / "locked-predictions.json"
-        receipt_path = root / "prediction-lock-receipt.json"
+        prediction_paths = {
+            "rule": (root / "locked-predictions-rule.json", root / "prediction-lock-rule.json"),
+            "intersection": (root / "locked-predictions-intersection.json", root / "prediction-lock-intersection.json"),
+        }
         _write_json(mapping_path, mapping, private=True)
         _write_json(truth_path, private_truth, private=True)
         _write_json(packet_path, packet, private=True)
 
-        # The receiver runs as an unprivileged OS user in a network namespace.
+        # Run two algorithmically distinct decoders in separate isolated processes.
         from nx_ai_isolation import run_isolated_receiver
-        predictions, isolation_metadata = run_isolated_receiver(packet)
-        receipt = _lock_predictions(predictions, predictions_path, receipt_path)
+        locked_by_decoder: dict[str, list[dict[str, Any]]] = {}
+        receipts: dict[str, dict[str, Any]] = {}
+        isolation_by_decoder: dict[str, dict[str, Any]] = {}
+        for decoder_name in ("rule", "intersection"):
+            predictions, isolation = run_isolated_receiver(packet, algorithm=decoder_name)
+            prediction_path, receipt_path = prediction_paths[decoder_name]
+            receipts[decoder_name] = _lock_predictions(predictions, prediction_path, receipt_path)
+            isolation_by_decoder[decoder_name] = isolation
+            locked_by_decoder[decoder_name] = _verify_lock(prediction_path, receipt_path)
 
-        # The auditor opens private truth only after the immutable prediction lock exists.
-        locked_predictions = _verify_lock(predictions_path, receipt_path)
+        # Compare only after both independent prediction locks verify.
+        decoders_agree = (
+            canonical_bytes(locked_by_decoder["rule"])
+            == canonical_bytes(locked_by_decoder["intersection"])
+        )
+        if not decoders_agree:
+            raise AssertionError("independent baseline decoders disagree; refusing a single merged score")
+
+        # The auditor opens private truth only after both immutable locks exist and verify.
         revealed_truth = json.loads(truth_path.read_text(encoding="utf-8"))
-        score = _audit_and_score(locked_predictions, revealed_truth)
-
+        scores = {
+            name: _audit_and_score(predictions, revealed_truth)
+            for name, predictions in locked_by_decoder.items()
+        }
         private_modes = {
             path.name: stat.S_IMODE(path.stat().st_mode)
-            for path in (mapping_path, truth_path, packet_path, predictions_path, receipt_path)
+            for path in (
+                mapping_path, truth_path, packet_path,
+                *(item for pair in prediction_paths.values() for item in pair),
+            )
         }
         if any(mode != 0o600 for mode in private_modes.values()):
             raise AssertionError("private artifacts must have mode 0600")
@@ -283,10 +350,18 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
             "training_presentations": len(packet["training_examples"]),
             "held_out_presentations": len(packet["held_out_signals"]),
             "prediction_lock_verified": True,
-            "prediction_lock_sha256": receipt["predictions_sha256"],
-            "receiver_isolation": isolation_metadata,
+            "prediction_lock_sha256": {
+                name: receipt["predictions_sha256"] for name, receipt in receipts.items()
+            },
+            "receiver_isolation": isolation_by_decoder,
+            "decoder_comparison": {
+                "decoders": ["rule", "intersection"],
+                "predictions_agree": decoders_agree,
+                "comparison_performed_after_both_locks_verified": True,
+                "scores": scores,
+            },
             "private_artifact_modes": private_modes,
-            "score": score,
+            "score": scores["rule"],
             "external_api_calls": 0,
             "network_calls": 0,
             "live_experiments": 0,
