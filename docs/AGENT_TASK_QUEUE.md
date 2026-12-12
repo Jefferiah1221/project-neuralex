@@ -20,12 +20,19 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Add adversarial tests for environment leakage, path traversal, symlinks, unexpected packet fields, oversized output, and altered prediction files.
 - Keep the fail-closed behavior when the required OS isolation cannot be established.
 
-### P1 — Add a second independent baseline decoder
-**Task:** Implement a decoder with a different inference strategy and compare predictions on the same held-out synthetic cases.
-- Do not expose private mapping or answer key to either receiver.
-- Preserve separate prediction locks and compare only after both locks verify.
-- Include no-training, shuffled-label, and order-permutation controls.
-- Keep baseline results clearly distinct from live model results.
+### P0 — Upgrade receiver filesystem confinement
+**Task:** Strengthen the current Linux UID + network-namespace isolation to a restricted container or mount namespace.
+- Keep sender mapping and answer key in a separate mode-0700 directory not mounted into the receiver.
+- Expose receiver input read-only and a dedicated output location.
+- Add cgroup CPU, memory, process-count, and I/O limits.
+- Prevent writes to shared temporary locations and other host paths.
+- Add adversarial tests for environment leakage, path traversal, symlinks, oversized output, and altered prediction files.
+- Keep fail-closed behavior if required OS isolation cannot be established.
+
+### P1 — Add full JSON Schema validation
+**Task:** Validate receiver packets, Rosetta entries, and the synthetic example against the declared JSON Schemas.
+- Reject unknown fields, malformed nested objects, invalid hashes, and invalid date-time fields.
+- Keep CI offline and deterministic; use a vetted validator only if dependency policy allows.
 
 ### P1 — Validate Rosetta records automatically
 **Task:** Add offline tests for the Rosetta JSON Schema and synthetic example.
@@ -60,7 +67,9 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Receiver packet and Rosetta entry schemas plus synthetic example.
 - Agent isolation threat model.
 - Offline NX-AI-01 sender → isolated receiver → prediction lock → auditor harness.
-- Deterministic baseline receiver under unprivileged UID and Linux network namespace; private-file access probe, no-training and shuffled-label controls, tamper detection, and write-once prediction lock.
+- Two algorithmically distinct baseline decoders, each in a separate unprivileged process and Linux network namespace; separate prediction locks verified before comparison.
+- Resource limits for CPU, address space, process count, file size, open files, and core dumps; receiver-private TMPDIR.
+- Private-file access probe, no-training and shuffled-label controls, cross-seed decoder agreement, tamper detection, and write-once prediction locks.
 - CI integration test added; final pass/fail status must be taken from the current GitHub Actions run.
 
 ## Currently tracked work — do not duplicate
