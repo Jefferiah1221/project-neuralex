@@ -95,7 +95,7 @@ class TestPredictionLock(unittest.TestCase):
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
                 )
 
-    def test_rejects_unexpected_or_duplicate_header_columns(self):
+    def test_rejects_unexpected_header_columns(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             source = root / "receiver.csv"
@@ -105,6 +105,17 @@ class TestPredictionLock(unittest.TestCase):
                 writer.writeheader()
                 writer.writerows(rows)
             with self.assertRaisesRegex(ValueError, "unexpected columns"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_rejects_duplicate_header_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            with open(source, "w", encoding="utf-8", newline="") as handle:
+                handle.write(",".join(FIELDNAMES + ["run_id"]) + "\\n")
+            with self.assertRaisesRegex(ValueError, "duplicate column names"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
                 )
