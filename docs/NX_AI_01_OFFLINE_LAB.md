@@ -8,7 +8,7 @@ NX-AI-01 is a software rehearsal for a future AI-to-AI blind-decoding experiment
 
 1. **Sender fixture:** privately chooses an opaque one-to-one token mapping, creates training and held-out messages, and retains the answer key in a caller-owned mode-0700 directory.
 2. **Receiver packet:** an explicit allowlist containing task instructions, labeled training examples, and unlabeled held-out signals. It contains no sender mapping or answer key.
-3. **Two receivers:** run separately under the unprivileged `nobody` identity in fresh Linux network namespaces. The first uses direct per-token label consistency; the second uses per-occurrence candidate-constraint intersection. Each receives the same read-only packet but runs in a separate process and workspace.
+3. **Two receivers:** run separately in Docker containers as the unprivileged `nobody` identity, each with no network and a separate read-only input mount. The first uses direct per-token label consistency; the second uses per-occurrence candidate-constraint intersection. Each receives the same read-only packet but runs in a separate process and workspace.
 4. **Prediction locks:** each receiver's predictions are independently written once and hashed. The harness verifies both receipts before comparing the two prediction sets.
 5. **Auditor:** only after both locks verify and the decoders agree does the auditor open the private answer key and score the held-out predictions.
 
@@ -47,7 +47,7 @@ Without `--output-dir`, sender-private artifacts are created in a temporary mode
 
 - Receiver packet has a strict allowlist; unexpected top-level or row fields are rejected.
 - Receiver sees only a read-only packet and has no mapping or answer-key parameter.
-- Both decoders run under a distinct unprivileged UID in separate processes and network namespaces.
+- Both decoders run in separate containers under the unprivileged UID/GID, each with no network, read-only root, separate read-only input and writable output mounts.
 - A dedicated test passes a private sentinel path to the receiver and verifies that it cannot read it.
 - No-training controls must abstain.
 - Shuffled-label controls must not retain perfect decoding.
@@ -79,7 +79,7 @@ Before running untrusted receiver code or live model adapters, obtain independen
 
 ## Next engineering stage
 
-1. Add a restricted mount/container boundary and cgroup resource limits before any untrusted receiver code or live model adapter.
+1. Pin and audit the receiver base-image digest, add storage I/O quotas, and independently review the Docker daemon/container configuration.
 2. Complete independent adversarial review of exact PR #13, #14, and #15 source revisions.
 3. Freeze the selected live-study tier, task-space design, sample size, success thresholds, and analysis plan only after review.
 4. Complete a full synthetic operator rehearsal including exact signal matching, commitments, prediction locks, and auditor scoring.
