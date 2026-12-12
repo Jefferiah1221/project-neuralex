@@ -114,7 +114,7 @@ class TestPredictionLock(unittest.TestCase):
             root = pathlib.Path(directory)
             source = root / "receiver.csv"
             with open(source, "w", encoding="utf-8", newline="") as handle:
-                handle.write(",".join(FIELDNAMES + ["run_id"]) + "\\n")
+                handle.write(",".join(FIELDNAMES + ["run_id"]) + "\n")
             with self.assertRaisesRegex(ValueError, "duplicate column names"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
