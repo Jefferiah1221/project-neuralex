@@ -252,9 +252,9 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
         _write_json(truth_path, private_truth, private=True)
         _write_json(packet_path, packet, private=True)
 
-        # The receiver call receives only the allowlisted packet.
-        receiver = RuleBasedBaselineReceiver()
-        predictions = receiver.predict(json.loads(packet_path.read_text(encoding="utf-8")))
+        # The receiver runs as an unprivileged OS user in a network namespace.
+        from nx_ai_isolation import run_isolated_receiver
+        predictions, isolation_metadata = run_isolated_receiver(packet)
         receipt = _lock_predictions(predictions, predictions_path, receipt_path)
 
         # The auditor opens private truth only after the immutable prediction lock exists.
@@ -284,6 +284,7 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
             "held_out_presentations": len(packet["held_out_signals"]),
             "prediction_lock_verified": True,
             "prediction_lock_sha256": receipt["predictions_sha256"],
+            "receiver_isolation": isolation_metadata,
             "private_artifact_modes": private_modes,
             "score": score,
             "external_api_calls": 0,
@@ -291,7 +292,7 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
             "live_experiments": 0,
             "limitations": [
                 "The baseline is a deterministic algorithm, not an AI model.",
-                "The receiver is functionally passed an allowlisted packet but runs in the same process; this is not an OS security sandbox.",
+                "The receiver runs under a separate unprivileged UID in a network namespace, but this is not a full container or mount namespace.",
                 "The synthetic signal convention was designed by the test fixture, not discovered in deployed AI systems.",
             ],
         }
