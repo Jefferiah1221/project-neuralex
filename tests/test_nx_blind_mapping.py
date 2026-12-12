@@ -37,7 +37,7 @@ class TestMappingGeneration(unittest.TestCase):
             self.assertFalse(saved_manifest["mapping_revealed"])
             self.assertEqual(stat.S_IMODE(private_path.stat().st_mode), 0o600)
             self.assertEqual(stat.S_IMODE(public_path.stat().st_mode), 0o644)
-            self.assertNotIn("Q7", saved_manifest)
+            self.assertNotIn("◇", saved_manifest)
             self.assertNotIn("A1", saved_manifest)
 
     def test_existing_private_file_is_never_overwritten(self):
