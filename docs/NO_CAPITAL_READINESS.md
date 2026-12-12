@@ -35,7 +35,8 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Define mapping commitment and reveal procedure.
 - [x] Define the 32 training and 32 test presentations.
 - [x] Define the plurality rule, tie handling, baselines, and descriptive-only pilot analysis.
-- [x] Cross-check the 72-split count against the independent Hamiltonian-cycle formula and recompute the SHA-256 selection index in tests.\n- [ ] Obtain an independent human review of the split implementation and selected split.
+- [x] Cross-check the 72-split count against the independent Hamiltonian-cycle formula and recompute the SHA-256 selection index in tests.
+- [ ] Obtain an independent human review of the split implementation and selected split.
 - [ ] Have an independent reviewer examine identifiability, leakage, and scoring.
 - [ ] Freeze the final protocol and analysis plan before any data collection.
 
@@ -47,7 +48,8 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Draft a prediction-lock receipt template and data-separation schema.
 - [ ] Test the prediction-lock and timestamp procedure using synthetic predictions.
 - [x] Prepare sender, receiver-prediction, and deviation log templates.
-- [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).\n- [ ] Test the CSV trial log and prediction-lock timestamp procedure using synthetic data.
+- [x] Run an end-to-end synthetic-oracle dry-run of split, schedule, signal construction, and scoring (plumbing check only; not experimental evidence).
+- [ ] Test the CSV trial log and prediction-lock timestamp procedure using synthetic data.
 - [ ] Test the private mapping generator on a local machine; confirm the private file stays outside Git and cloud-synced folders.
 - [x] Draft sender/receiver operator instructions and stop conditions.
 - [ ] Dry-run the operator guide and prepare a deviation log.
