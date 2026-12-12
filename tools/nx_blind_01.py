@@ -84,13 +84,22 @@ def select_split(seed):
     }
 
 
-def make_order_schedule(seed):
-    """Create a reproducible schedule with 2 AB and 2 BA presentations per meaning."""
+def make_order_schedule(seed, meaning_indices=None):
+    """Create a reproducible phase schedule with 2 AB and 2 BA presentations per meaning."""
     if not isinstance(seed, str) or not seed:
         raise ValueError("order seed must be a non-empty string")
+    if meaning_indices is None:
+        meaning_indices = range(MEANING_COUNT)
+    selected = tuple(meaning_indices)
+    if not selected or len(set(selected)) != len(selected):
+        raise ValueError("meaning_indices must be a non-empty sequence without duplicates")
+    if any(not isinstance(index, int) or index < 0 or index >= MEANING_COUNT for index in selected):
+        raise ValueError("meaning_indices must contain only integers from 0 through 15")
+
     rng = random.Random(seed)
     schedule = []
-    for meaning_index, meaning in enumerate(EDGES):
+    for meaning_index in selected:
+        meaning = EDGES[meaning_index]
         orders = ["AB", "AB", "BA", "BA"]
         rng.shuffle(orders)
         for repeat_index, order in enumerate(orders):
@@ -102,6 +111,21 @@ def make_order_schedule(seed):
             })
     rng.shuffle(schedule)
     return tuple(schedule)
+
+
+def build_signal(symbol_to_value, meaning, order):
+    """Build an opaque two-token signal from the private symbol-to-value mapping."""
+    meaning = tuple(meaning)
+    if len(meaning) != 2 or meaning[0] not in ATTRIBUTE_VALUES or meaning[1] not in ATTRIBUTE_VALUES:
+        raise ValueError("meaning must be a valid (A-value, B-value) pair")
+    if order not in ("AB", "BA"):
+        raise ValueError("order must be AB or BA")
+    value_to_symbol = {value: symbol for symbol, value in symbol_to_value.items()}
+    a_symbol = value_to_symbol.get(f"A{meaning[0] + 1}")
+    b_symbol = value_to_symbol.get(f"B{meaning[1] + 1}")
+    if a_symbol is None or b_symbol is None or a_symbol == b_symbol:
+        raise ValueError("mapping must contain one distinct symbol for each attribute value")
+    return (a_symbol, b_symbol) if order == "AB" else (b_symbol, a_symbol)
 
 
 def plurality_result(predictions):
