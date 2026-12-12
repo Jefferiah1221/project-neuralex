@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Protocol
 
-PROTOCOL_VERSION = "NX-AI-01-draft-0.1"
+PROTOCOL_VERSION = "NX-AI-01-draft-0.3"
 SYMBOLS = ["k9", "m2", "p7", "r4", "s8", "t3", "v6", "x1"]
 A_VALUES = [f"A{i}" for i in range(1, 5)]
 B_VALUES = [f"B{i}" for i in range(1, 5)]
@@ -465,7 +465,7 @@ def run_lab(seed: int = 20261212, output_dir: str | Path | None = None) -> dict[
             "live_experiments": 0,
             "limitations": [
                 "The baseline is a deterministic algorithm, not an AI model.",
-                "The receiver runs under a separate unprivileged UID in a network namespace, but this is not a full container or mount namespace.",
+                "The receiver runs in a Docker container with a read-only root, no network, separate input/output mounts, and bounded resources; it still shares the host kernel and trusted Docker daemon.",
                 "The synthetic signal convention was designed by the test fixture, not discovered in deployed AI systems.",
             ],
         }
