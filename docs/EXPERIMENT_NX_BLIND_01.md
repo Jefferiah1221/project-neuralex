@@ -23,6 +23,8 @@ A positive result would support only the narrow claim that this receiver, under 
 
 The receiver is told the 4 × 4 task space and that each signal contains one token for each attribute, but is not told which symbols belong to which attribute or the private token mapping. The receiver can infer token roles and values only from labeled training examples. This makes the test a test of learning a compositional code, rather than a test of discovering a hidden channel format.
 
+**Identifiability check:** In the connected training graph, each token appears on the two incident training edges for one attribute value. Those two edge labels share exactly one endpoint label: either the same A-value or the same B-value. Thus the receiver can infer whether that token represents an A-value or a B-value, and which value it represents, by checking which endpoint label remains constant across its occurrences. The A/B role is therefore not an arbitrary global bipartition choice; the ordered training labels identify it. This argument depends on each token appearing in at least two training examples and on the connected, degree-two split conditions above. Confirm this property in the split-validation script before data collection.
+
 ## 3. Deterministic split selection
 
 The 16 possible meaning pairs form the edges of a complete 4-by-4 bipartite graph, with A-values on one side and B-values on the other.
