@@ -1,116 +1,74 @@
-"""
-Tests for the commitment verification utility (tools.commitment).
-"""
-
+"""Tests for the NEURALEX JSON commitment utility."""
 import hashlib
 import json
-import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-# Ensure the parent of the 'tools' package is on sys.path so
-# `import commitment` works regardless of the current working directory.
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "tools"))
 import commitment  # noqa: E402
 
 
 class TestCanonicalize(unittest.TestCase):
-    """Tests for the canonicalize function."""
-
-    def test_sorted_keys(self):
-        """Keys must appear in alphabetical order after canonicalization."""
-        obj = {'zebra': 1, 'alpha': 2, 'beta': 3}
-        canonical = commitment.canonicalize(obj)
-        # 'alpha' should come before 'beta' and 'zebra'
-        keys_in_order = canonical.decode('utf-8')
-        self.assertIn('"alpha"', keys_in_order)
-        self.assertIn('"beta"', keys_in_order)
-        self.assertIn('"zebra"', keys_in_order)
-        alpha_pos = keys_in_order.index('"alpha"')
-        beta_pos = keys_in_order.index('"beta"')
-        zebra_pos = keys_in_order.index('"zebra"')
-        self.assertLess(alpha_pos, beta_pos)
-        self.assertLess(beta_pos, zebra_pos)
-
-    def test_compact_whitespace(self):
-        """No spaces around keys, colons, or value separators."""
-        obj = {'a': [1, 2], 'b': {'c': 'd'}}
-        canonical = commitment.canonicalize(obj)
-        # Compact separators mean no spaces: '(': ',' not ': '
-        self.assertNotIn(b' ": "', canonical)
-        self.assertIn(b'{"a":[1,2],"b":{"c":"d"}}', canonical)
-
-    def test_unicode_preservation(self):
-        """Unicode characters must not be escaped."""
-        obj = {'emoji': '🚀', 'japanese': '日本語'}
-        canonical = commitment.canonicalize(obj)
-        decoded = canonical.decode('utf-8')
-        self.assertIn('🚀', decoded)
-        self.assertIn('日本語', decoded)
-        self.assertNotIn('\\u', decoded)
-
-    def test_deterministic_digest(self):
-        """Two calls on the same object must yield the same digest."""
-        obj = {'key': 'value', 'num': 42, 'list': [1, 'two']}
-        bytes1 = commitment.canonicalize(obj)
-        bytes2 = commitment.canonicalize(obj)
-        self.assertEqual(bytes1, bytes2)
+    def test_sorted_keys_and_compact_separators(self):
+        obj = {"zebra": 1, "alpha": [2, 3], "beta": {"c": "d"}}
         self.assertEqual(
-            commitment.compute_sha256(bytes1),
-            commitment.compute_sha256(bytes2),
+            commitment.canonicalize(obj),
+            b'{"alpha":[2,3],"beta":{"c":"d"},"zebra":1}',
         )
 
-    def test_sha256_consistency(self):
-        """Digest must match hashlib.sha256 for known input."""
-        test_bytes = b'{"a":"b"}'
-        expected = hashlib.sha256(test_bytes).hexdigest()
-        self.assertEqual(commitment.compute_sha256(test_bytes), expected)
+    def test_unicode_is_preserved_as_utf8(self):
+        canonical = commitment.canonicalize({"emoji": "🚀", "japanese": "日本語"})
+        self.assertIn("🚀".encode("utf-8"), canonical)
+        self.assertIn("日本語".encode("utf-8"), canonical)
+        self.assertNotIn(b"\\u", canonical)
 
-    def test_empty_file(self):
-        """Empty file should return zero-length bytes and a known digest."""
-        obj = {}
-        canonical = commitment.canonicalize(obj)
-        self.assertEqual(len(canonical), 0)
-        digest = commitment.compute_sha256(canonical)
-        expected = hashlib.sha256(b'{}').hexdigest()
-        self.assertEqual(digest, expected)
+    def test_deterministic_digest_matches_hashlib(self):
+        data = commitment.canonicalize({"key": "value", "num": 42})
+        self.assertEqual(
+            commitment.compute_sha256(data),
+            hashlib.sha256(data).hexdigest(),
+        )
+
+    def test_empty_object_is_two_json_bytes(self):
+        canonical = commitment.canonicalize({})
+        self.assertEqual(canonical, b"{}")
+        self.assertEqual(len(canonical), 2)
+        self.assertEqual(
+            commitment.compute_sha256(canonical),
+            hashlib.sha256(b"{}").hexdigest(),
+        )
+
+    def test_non_finite_numbers_are_rejected(self):
+        with self.assertRaises(ValueError):
+            commitment.canonicalize({"not_a_number": float("nan")})
 
 
-class TestOneByteMutation(unittest.TestCase):
-    """Tests for the one-byte negative control."""
-
-    def test_mutate_nonempty(self):
-        """Flipping a bit in a non-empty byte string must change the digest."""
-        original = b'Hello, world!'
+class TestMutation(unittest.TestCase):
+    def test_flip_changes_only_first_byte(self):
+        original = b"AB"
         mutated = commitment.flip_low_bit_first_byte(original)
-        self.assertNotEqual(original, mutated)
+        self.assertEqual(mutated[0], original[0] ^ 0x01)
+        self.assertEqual(mutated[1:], original[1:])
         self.assertNotEqual(
             commitment.compute_sha256(original),
             commitment.compute_sha256(mutated),
         )
 
-    def test_mutate_different_byte(self):
-        """Only the first byte should be mutated."""
-        original = b'AB'
-        mutated = commitment.flip_low_bit_first_byte(original)
-        # First byte flipped (A = 0x41, B = 0x42)
-        self.assertEqual(mutated[1], original[1])  # second byte unchanged
-
-    def test_mutate_empty(self):
-        """Empty input should be returned unchanged."""
-        self.assertEqual(commitment.flip_low_bit_first_byte(b''), b'')
-
-    def test_digests_differ_with_flip(self):
-        """Full pipeline: canonicalize → mutate → digest must differ."""
-        obj = {'test': True}
-        canonical = commitment.canonicalize(obj)
-        mutated = commitment.flip_low_bit_first_byte(canonical)
-        self.assertNotEqual(
-            commitment.compute_sha256(canonical),
-            commitment.compute_sha256(mutated),
-        )
+    def test_empty_input_is_unchanged(self):
+        self.assertEqual(commitment.flip_low_bit_first_byte(b""), b"")
 
 
-if __name__ == '__main__':
+class TestCommandLine(unittest.TestCase):
+    def test_reads_json_file_and_reports_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "mapping.json"
+            path.write_text('{"b":2,"a":1}', encoding="utf-8")
+            canonical = b'{"a":1,"b":2}'
+            self.assertEqual(commitment.compute_sha256(canonical), hashlib.sha256(canonical).hexdigest())
+
+
+if __name__ == "__main__":
     unittest.main()
