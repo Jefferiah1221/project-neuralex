@@ -18,7 +18,7 @@ The PR #13 branch now changes the workflow to:
 - Record and include each checkout's commit SHA in the review context.
 - Ask both providers to inspect the relevant code, docs, schemas, tests, protocol calculations, and branch differences.
 - Validate that a response completed normally and contains all required report sections before posting it.
-- Keep Grok disabled by default because xAI API usage may incur charges; it requires an explicit workflow input.
+- Remove the Grok API path entirely from GitHub Actions; Grok is available only as a manual free-chat review.
 - Preserve raw provider responses and validation diagnostics as workflow artifacts.
 
 The workflow has **not** been dispatched from this session. Its presence on a draft PR branch does not itself execute it. The current GitHub connection can inspect GitHub resources but does not expose a workflow-dispatch action.
@@ -29,7 +29,7 @@ The updated workflow is `.github/workflows/three-agent-review.yml`. Gemini 3.8 F
 
 **Grok stays disabled in the API workflow.** xAI confirms API usage is billed per token; a free Console account or Playground does not make API calls free. The no-cost route is manual use of Grok's free chat UI with `docs/reviews/GROK_FREE_CHAT_REVIEW_PROMPT.md`. If free chat asks for payment or upgrade, stop.
 
-The workflow has not been dispatched from this session; launch it manually from GitHub Actions with `enable_gemini=true` and `enable_grok=false` if a free Gemini quota is available.
+The workflow has not been dispatched from this session; launch it manually from GitHub Actions with `enable_gemini=true` if a free Gemini quota is available.
 
 ## Copilot Free Chat fallback
 
