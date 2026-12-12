@@ -47,6 +47,17 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def make_expected_signals(run_id="demo-run", rows=None):
+    rows = rows if rows is not None else make_rows(run_id)
+    return {
+        "run_id": run_id,
+        "signals": [
+            {"trial_id": row["trial_id"], "signal": [row["token_1"], row["token_2"]]}
+            for row in rows
+        ],
+    }
+
+
 class TestPredictionLock(unittest.TestCase):
     def test_creates_private_canonical_file_and_receipt(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -81,6 +92,32 @@ class TestPredictionLock(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected exactly 32"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_locks_only_when_raw_signals_match_sender_schedule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            rows = make_rows()
+            source = root / "receiver.csv"
+            write_csv(source, rows)
+            receipt, _, _ = lock.create_prediction_lock(
+                source, root / "predictions.json", root / "receipt.json",
+                "demo-run", expected_signals=make_expected_signals(rows=rows)
+            )
+            self.assertTrue(receipt["signal_schedule_verified"])
+
+    def test_rejects_trial_with_signal_not_in_sender_schedule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            rows = make_rows()
+            source = root / "receiver.csv"
+            write_csv(source, rows)
+            expected = make_expected_signals(rows=rows)
+            expected["signals"][0]["signal"] = ["◇", "○"]
+            with self.assertRaisesRegex(ValueError, "does not match sender schedule"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json",
+                    "demo-run", expected_signals=expected
                 )
 
     def test_rejects_wrong_but_unique_trial_ids(self):
