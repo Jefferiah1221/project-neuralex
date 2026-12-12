@@ -2,7 +2,9 @@
 """Deterministic NX-BLIND-01 split validation and descriptive scoring helpers."""
 from collections import Counter
 from itertools import combinations, product
+import argparse
 import hashlib
+import json
 import random
 
 ATTRIBUTE_VALUES = range(4)
@@ -128,6 +130,22 @@ def build_signal(symbol_to_value, meaning, order):
     return (a_symbol, b_symbol) if order == "AB" else (b_symbol, a_symbol)
 
 
+def create_phase_schedules(split_seed, order_seed):
+    """Return public split details and separately randomized training/test schedules."""
+    split = select_split(split_seed)
+    training_schedule = make_order_schedule(
+        f"{order_seed}|training", split["training_indices"]
+    )
+    test_schedule = make_order_schedule(
+        f"{order_seed}|test", split["held_out_indices"]
+    )
+    return {
+        "split": split,
+        "training_schedule": training_schedule,
+        "test_schedule": test_schedule,
+    }
+
+
 def plurality_result(predictions):
     """Return the unique plurality winner, or None when the highest count is tied."""
     if len(predictions) != REPEATS_PER_MEANING:
@@ -161,3 +179,16 @@ def score_held_out(held_out_meanings, predictions_by_meaning):
             "plurality_correct": winner == expected,
         })
     return tuple(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split-seed", required=True, help="public split-selection seed")
+    parser.add_argument("--order-seed", required=True, help="public trial-order seed")
+    args = parser.parse_args()
+    result = create_phase_schedules(args.split_seed, args.order_seed)
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
