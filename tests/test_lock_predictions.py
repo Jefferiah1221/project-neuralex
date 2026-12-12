@@ -25,7 +25,7 @@ def make_rows(run_id="demo-run", count=32):
     for index in range(count):
         rows.append({
             "run_id": run_id,
-            "trial_id": f"trial-{index + 1:02d}",
+            "trial_id": f"TST-{index + 1:02d}",
             "token_1": symbols[index % 8],
             "token_2": symbols[(index + 1) % 8],
             "predicted_A_value": f"A{(index % 4) + 1}",
@@ -81,6 +81,45 @@ class TestPredictionLock(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected exactly 32"):
                 lock.create_prediction_lock(
                     source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_rejects_wrong_but_unique_trial_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            rows = make_rows()
+            rows[0]["trial_id"] = "fake-trial-01"
+            write_csv(source, rows)
+            with self.assertRaisesRegex(ValueError, "do not match the frozen test schedule"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_rejects_unexpected_or_duplicate_header_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source = root / "receiver.csv"
+            rows = make_rows()
+            with open(source, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=FIELDNAMES + ["private_answer_key"])
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "unexpected columns"):
+                lock.create_prediction_lock(
+                    source, root / "predictions.json", root / "receipt.json", "demo-run"
+                )
+
+    def test_private_lock_requires_private_parent_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            public_dir = root / "public"
+            public_dir.mkdir(mode=0o755)
+            source = root / "receiver.csv"
+            write_csv(source, make_rows())
+            with self.assertRaisesRegex(PermissionError, "group/world accessible"):
+                lock.create_prediction_lock(
+                    source, public_dir / "predictions.json",
+                    public_dir / "receipt.json", "demo-run"
                 )
 
     def test_rejects_duplicate_trial_ids(self):
