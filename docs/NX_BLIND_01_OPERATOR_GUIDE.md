@@ -25,7 +25,7 @@ The mapping generator currently uses these eight candidate token IDs:
 
 `◇, ○, △, □, ☆, ⬡, ⊙, ✚`
 
-The IDs are arbitrary alphanumeric labels, not semantic words. Before the experiment, confirm that all eight display consistently in the chosen channel, are not altered by formatting, and are distinguishable to the receiver. If any token is transformed, truncated, or ambiguous, stop and revise the public protocol before generating a mapping.
+The symbols are intended as arbitrary visual tokens, not attribute labels. They are not guaranteed to be culturally or perceptually neutral. Before the experiment, confirm that all eight display consistently in the chosen channel, are not altered by formatting, and are distinguishable to the receiver. If any token is transformed, truncated, or ambiguous, stop and revise the public protocol before generating a mapping.
 
 ## 1. Freeze the public split and trial order
 
