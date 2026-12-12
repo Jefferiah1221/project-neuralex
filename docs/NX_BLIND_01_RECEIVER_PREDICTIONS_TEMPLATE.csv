@@ -1,0 +1,1 @@
+run_id,trial_id,token_1,token_2,predicted_A_value,predicted_B_value,confidence_1_to_5,prediction_timestamp_utc,receiver_model_provider,receiver_model_version,interface,notes_non_sensitive
