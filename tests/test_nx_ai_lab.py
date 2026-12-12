@@ -25,7 +25,10 @@ class TestNXAILab(unittest.TestCase):
                 result["decoder_comparison"]["scores"]["intersection"]["correct_presentations"], 16
             )
             self.assertNotEqual(result["receiver_isolation"]["rule"]["receiver_uid"], os.getuid())
-            self.assertEqual(result["receiver_isolation"]["rule"]["network_namespace"], "created with unshare --net")
+            self.assertEqual(result["receiver_isolation"]["rule"]["network"], "none")
+            self.assertEqual(result["receiver_isolation"]["rule"]["filesystem"]["root"], "read-only")
+            self.assertEqual(result["receiver_isolation"]["rule"]["filesystem"]["input"], "separate read-only bind mount")
+            self.assertTrue(result["receiver_isolation"]["rule"]["image_id"].startswith("sha256:"))
             self.assertEqual(result["receiver_isolation"]["intersection"]["decoder"], "intersection")
             self.assertEqual(result["score"]["correct_presentations"], 16)
             self.assertEqual(result["score"]["accuracy"], 1.0)
@@ -171,7 +174,10 @@ class TestNXAILab(unittest.TestCase):
             self.assertEqual(len(predictions), 16)
             self.assertNotEqual(metadata["receiver_uid"], os.getuid())
             self.assertEqual(metadata["private_path_probe"], "blocked")
-            self.assertEqual(metadata["network_namespace"], "created with unshare --net")
+            self.assertEqual(metadata["network"], "none")
+            self.assertEqual(metadata["filesystem"]["root"], "read-only")
+            self.assertEqual(metadata["filesystem"]["input"], "separate read-only bind mount")
+            self.assertTrue(metadata["image_id"].startswith("sha256:"))
 
     def test_seed_reproducibility(self):
         mapping_a, packet_a, truth_a = nx_ai_lab._make_sender(23)
