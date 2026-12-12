@@ -69,7 +69,7 @@ def run_isolated_receiver(
             "--ulimit", "core=0:0",
             "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
             "--mount", f"type=bind,source={input_dir},target=/input,readonly",
-            "--mount", f"type=bind,source={output_dir},target=/output,rw",
+            "--mount", f"type=bind,source={output_dir},target=/output",
             "--workdir", "/opt/nx",
             "--env", "HOME=/tmp",
             "--env", "TMPDIR=/tmp",
