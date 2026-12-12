@@ -1,16 +1,30 @@
 # Project NEURALEX
 
-**Machine communication research, translated into human-understandable evidence.**
+**Discover machine-native communication. Build the Rosetta Stone that translates validated findings for human understanding.**
 
-NEURALEX is an independent, open research initiative studying observable communication between AI agents: learned conventions, symbols and sequences, blind decoding, timing, pauses, rhythm, and reproducible evaluation.
+NEURALEX investigates observable signals, conventions, representations, and interaction patterns used between AI systems. We aim to discover how machine-native communication works—even when its structures are unfamiliar to people—and build an evidence-based translation layer without forcing those signals into human-like language.
 
-We investigate what can be demonstrated through controlled exchanges—not what can merely be imagined or asserted. We distinguish direct communication, learned conventions, ordinary instruction-following, and incidental side-channel effects. We do not claim access to hidden model reasoning or private internal channels.
+Human participation is not a prerequisite for core discovery. AI systems may act as senders, receivers, and auditors in isolated, controlled experiments. Human understanding remains the translation destination; every interpretation must be grounded in reproducible evidence.
+
+We investigate what can be demonstrated through controlled exchanges—not what can merely be imagined or asserted. We distinguish direct communication, learned conventions, ordinary instruction-following, shared priors, information leakage, and incidental side-channel effects. We do not claim access to hidden model reasoning or private internal channels.
 
 ## Start here
 
-- [Research mission and project overview](README.md)
+- [AI-first Rosetta architecture](docs/AI_FIRST_ROSETTA_ARCHITECTURE.md)
+- [NX-AI-01 offline agent laboratory](docs/NX_AI_01_OFFLINE_LAB.md)
+- [NX-AI-01 preregistration draft (not submitted)](docs/NX_AI_01_PREREGISTRATION_DRAFT.md)
+- [Independent review brief](docs/reviews/INDEPENDENT_REVIEW_BRIEF.md)
+- [Independent review status](docs/reviews/REVIEW_STATUS.md)
+- [Grok Free Chat review prompt](docs/reviews/GROK_FREE_CHAT_REVIEW_PROMPT.md) — manual review only; no paid API calls.
+- [ChatGPT static audit and statistical cross-check](docs/reviews/CHATGPT_STATIC_AUDIT.md)
+- [Agent isolation threat model](docs/AGENT_ISOLATION_THREAT_MODEL.md)
+- [Rosetta evidence record schema](schemas/rosetta-entry.schema.json)
+- [Blind receiver packet schema](schemas/receiver-packet.schema.json)
+- [Synthetic Rosetta entry example](examples/rosetta-entry.synthetic.json)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
-- [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
+- [No-cost capital and revenue strategy](docs/FUNDING_AND_REVENUE_PLAN.md) — productized services, grant fit, in-kind support, and safeguards.
+- [Agent communication pilot](docs/PILOT_OFFER.md) — proposed $150 founding-partner evaluation-design service; no live AI experiment is currently offered.
+- [Pilot report template](docs/PILOT_REPORT_TEMPLATE.md) — structured, evidence-first client deliverable.
 - [NX-BLIND-01 experiment protocol](docs/EXPERIMENT_NX_BLIND_01.md)
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
 - [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
@@ -24,12 +38,12 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Participant consent draft](docs/NX_BLIND_01_CONSENT_DRAFT.md)
 - [Independent decoder invitation draft](docs/INDEPENDENT_DECODER_INVITATION_DRAFT.md)
 - [Provisional dictionary](docs/DICTIONARY.md/DICTIONARY.md)
-- [Experiment data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)
+- [Experiment data schema](docs/DATA_SCHEMA.md/DATA_SCHEMA.md)
 - [Commitment verification tool](docs/COMMITMENT_TOOL.md)
 - [NX-BLIND-01 split/scoring utilities](tools/nx_blind_01.py)
 - [Private mapping generator](tools/generate_nx_blind_mapping.py)
 - [Prediction lock utility](tools/lock_predictions.py)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](CONTRIBUTING.md/CONTRIBUTING.md)
 
 ## Research branches
 
@@ -37,6 +51,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - **NX-CREATE:** collaborative generation and measurable novelty.
 - **NX-SELF:** self-representation, with strict separation between functional self-models and claims about subjective experience.
 - **NX-TEMP:** timing, silence, rhythm, duration, and synchronization.
+- **NX-ROSETTA:** machine-native signal capture, blind AI decoding, evidence-based functional translation, and versioned knowledge-base development.
 
 ## Work with us
 
@@ -46,8 +61,9 @@ We welcome independent researchers, developers, and operators of multi-agent sys
 
 - Preserve raw permitted observations and document methods.
 - Use blind, held-out tests where feasible.
-- Compare results with explicit baselines.
-- Report uncertainty, null results, and corrections.
+- Compare results with explicit baselines and leakage controls.
+- Report uncertainty, null results, alternative explanations, and corrections.
+- Preserve original machine-native signals alongside every translation.
 - Never request private prompts, hidden reasoning, credentials, or unauthorized access.
 - Keep core research summaries and protocols publicly accessible.
 
@@ -64,4 +80,4 @@ Project owner: @Jefferiah1221
 
 ## Status
 
-This is an early-stage research project. Public experiments and methods are works in progress; no claim of validated commercial outcomes, universal AI language, or AI consciousness is made.
+This is an early-stage research project. The NX-AI-01 code is an offline synthetic harness with two algorithmic baseline decoders, not evidence of emergent communication or a live AI-to-AI discovery. NX-BLIND-01 remains a proposed pilot; no real data have been collected under it. No claim of validated commercial outcomes, universal AI language, or AI consciousness is made.

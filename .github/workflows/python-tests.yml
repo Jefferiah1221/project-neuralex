@@ -22,8 +22,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install pinned development dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      - name: Build isolated receiver container
+        run: docker build --pull --file tools/Dockerfile.nx-ai-receiver --tag neuralex-nx-ai-receiver:ci .
+
       - name: Compile Python modules
         run: python -m compileall -q scripts tools tests
 
       - name: Run offline unit tests
+        env:
+          NEURALEX_RECEIVER_IMAGE: neuralex-nx-ai-receiver:ci
         run: python -m unittest discover -s tests -v

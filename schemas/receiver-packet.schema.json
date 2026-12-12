@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neuralex.example/schemas/receiver-packet.schema.json",
+  "title": "NEURALEX Blind Receiver Packet",
+  "description": "Allowlisted input contract for a blind receiver: task instructions, labeled training examples, and unlabeled held-out signals only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "protocol_version", "task", "training_examples", "held_out_signals"],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 1 },
+    "protocol_version": { "type": "string", "minLength": 1 },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "candidate_space", "output_contract"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "candidate_space": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["A", "B"],
+            "properties": {
+              "A": { "type": "string", "minLength": 1 },
+              "B": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "output_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prediction_field", "confidence_scale"],
+          "properties": {
+            "prediction_field": { "type": "string", "minLength": 1 },
+            "confidence_scale": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "training_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trial_id", "signal", "label"],
+        "properties": {
+          "trial_id": { "type": "string", "minLength": 1 },
+          "signal": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "label": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["A", "B"],
+            "properties": {
+              "A": { "type": "string", "minLength": 1 },
+              "B": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "held_out_signals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trial_id", "signal"],
+        "properties": {
+          "trial_id": { "type": "string", "minLength": 1 },
+          "signal": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

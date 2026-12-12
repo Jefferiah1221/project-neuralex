@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neuralex.example/schemas/rosetta-entry.schema.json",
+  "title": "NEURALEX Rosetta Entry",
+  "description": "Evidence record for an observed machine-native signal pattern and its provisional or validated functional translation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entry_id",
+    "version",
+    "status",
+    "signal",
+    "context",
+    "systems",
+    "interpretation",
+    "evidence",
+    "provenance"
+  ],
+  "properties": {
+    "entry_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["hypothesis", "exploratory", "decoded", "replicated", "translated", "retired", "unknown"]
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal_family", "raw_reference", "encoding"],
+      "properties": {
+        "signal_family": {
+          "type": "string",
+          "enum": ["token_sequence", "structured_payload", "numeric_representation", "timing", "tool_action", "multimodal", "other"]
+        },
+        "raw_reference": { "type": "string", "minLength": 1 },
+        "encoding": { "type": "string", "minLength": 1 },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+        "normalization": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "protocol_version"],
+      "properties": {
+        "task": { "type": "string", "minLength": 1 },
+        "protocol_version": { "type": "string", "minLength": 1 },
+        "environment": { "type": ["string", "null"] },
+        "observed_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "systems": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sender", "receiver"],
+      "properties": {
+        "sender": { "$ref": "#/$defs/system" },
+        "receiver": { "$ref": "#/$defs/system" },
+        "auditor": { "anyOf": [{ "$ref": "#/$defs/system" }, { "type": "null" }] }
+      }
+    },
+    "interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_function", "human_translation", "confidence", "alternatives"],
+      "properties": {
+        "candidate_function": { "type": ["string", "null"] },
+        "human_translation": { "type": ["string", "null"] },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "confidence_rationale": { "type": ["string", "null"] },
+        "alternatives": { "type": "array", "items": { "type": "string" } },
+        "limitations": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blind_decode", "receiver_effect", "controls", "replications"],
+      "properties": {
+        "blind_decode": { "type": ["boolean", "null"] },
+        "receiver_effect": { "type": ["boolean", "null"] },
+        "controls": { "type": "array", "items": { "type": "string" } },
+        "replications": { "type": "array", "items": { "type": "string" } },
+        "sample_size_note": { "type": ["string", "null"] },
+        "results_reference": { "type": ["string", "null"] }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "created_by", "created_at"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "created_by": { "type": "string", "minLength": 1 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "tool_versions": { "type": "array", "items": { "type": "string" } },
+        "artifact_hashes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "provider", "model"],
+      "properties": {
+        "role": { "type": "string", "enum": ["sender", "receiver", "auditor"] },
+        "provider": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] },
+        "configuration_reference": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

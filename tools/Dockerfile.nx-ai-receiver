@@ -1,0 +1,10 @@
+# Minimal fixed receiver runtime. The host mounts only the packet and output directories.
+FROM python:3.12-slim-bookworm
+
+WORKDIR /opt/nx
+COPY tools/nx_ai_lab.py /opt/nx/nx_ai_lab.py
+COPY tools/nx_ai_receiver_worker.py /opt/nx/nx_ai_receiver_worker.py
+RUN chmod 0555 /opt/nx /opt/nx/nx_ai_lab.py /opt/nx/nx_ai_receiver_worker.py
+
+USER 65534:65534
+ENTRYPOINT ["python", "-I", "-S", "-B", "/opt/nx/nx_ai_receiver_worker.py"]

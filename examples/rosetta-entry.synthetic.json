@@ -1,0 +1,58 @@
+{
+  "entry_id": "NX-SYNTHETIC-EXAMPLE-001",
+  "version": 1,
+  "status": "hypothesis",
+  "signal": {
+    "signal_family": "token_sequence",
+    "raw_reference": "synthetic://fixture/token-sequence-001",
+    "encoding": "UTF-8 JSON array",
+    "sha256": null,
+    "normalization": []
+  },
+  "context": {
+    "task": "Synthetic fixture used to test Rosetta record structure",
+    "protocol_version": "fixture-0.1",
+    "environment": "offline-unit-test",
+    "observed_at": null
+  },
+  "systems": {
+    "sender": {
+      "role": "sender",
+      "provider": "synthetic",
+      "model": "fixture-sender",
+      "version": "1",
+      "configuration_reference": null
+    },
+    "receiver": {
+      "role": "receiver",
+      "provider": null,
+      "model": null,
+      "version": null,
+      "configuration_reference": null
+    },
+    "auditor": null
+  },
+  "interpretation": {
+    "candidate_function": null,
+    "human_translation": null,
+    "confidence": null,
+    "confidence_rationale": "No decoding experiment has been conducted.",
+    "alternatives": [],
+    "limitations": ["Synthetic schema example only; not an observation or discovery."]
+  },
+  "evidence": {
+    "blind_decode": null,
+    "receiver_effect": null,
+    "controls": ["schema fixture only"],
+    "replications": [],
+    "sample_size_note": "No experimental sample.",
+    "results_reference": null
+  },
+  "provenance": {
+    "source": "NEURALEX synthetic schema fixture",
+    "created_by": "NEURALEX project",
+    "created_at": "2026-12-12T00:00:00Z",
+    "tool_versions": [],
+    "artifact_hashes": []
+  }
+}

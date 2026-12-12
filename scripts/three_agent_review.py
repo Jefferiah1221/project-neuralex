@@ -9,10 +9,13 @@ import time
 import urllib.error
 import urllib.request
 
-ROOT = pathlib.Path(os.environ.get("NEURALEX_SOURCE_DIR", "review-source"))
+ROOT = pathlib.Path(os.environ.get("NEURALEX_MAIN_DIR", os.environ.get("NEURALEX_SOURCE_DIR", "review-main")))
+PR13_ROOT = pathlib.Path(os.environ.get("NEURALEX_PR13_DIR", "review-pr13"))
+PR14_ROOT = pathlib.Path(os.environ.get("NEURALEX_PR14_DIR", "review-pr14"))
+PR15_ROOT = pathlib.Path(os.environ.get("NEURALEX_PR15_DIR", "review-pr15"))
 ARTIFACT_DIR = pathlib.Path(os.environ.get("NEURALEX_ARTIFACT_DIR", "review-artifacts"))
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
-FILES = [
+MAIN_FILES = [
     "docs/EXPERIMENT_NX_BLIND_01.md",
     "tools/nx_blind_01.py",
     "tools/generate_nx_blind_mapping.py",
@@ -26,8 +29,30 @@ FILES = [
     "docs/REVIEW_PACKET.md",
     "docs/NX003_AUDIT.md",
     "docs/NX_BLIND_01_OPERATOR_GUIDE.md",
-    "docs/NX_BLIND_01_DATA_SCHEMA.md",
+    "docs/DATA_SCHEMA.md/DATA_SCHEMA.md",
     "docs/NX_BLIND_01_TIMESTAMPING.md",
+]
+PR13_FILES = [
+    "AGENTS.md", "docs/AI_FIRST_ROSETTA_ARCHITECTURE.md",
+    "docs/AGENT_ISOLATION_THREAT_MODEL.md", "docs/NX_AI_01_OFFLINE_LAB.md",
+    "docs/NX_AI_01_PREREGISTRATION_DRAFT.md", "docs/AGENT_TASK_QUEUE.md",
+    "schemas/receiver-packet.schema.json", "schemas/rosetta-entry.schema.json",
+    "examples/rosetta-entry.synthetic.json", "tools/nx_ai_lab.py",
+    "tools/nx_ai_isolation.py", "tools/nx_ai_receiver_worker.py",
+    "tools/Dockerfile.nx-ai-receiver",
+    "tests/test_nx_ai_lab.py", "tests/test_schema_contracts.py",
+    "scripts/three_agent_review.py", "tests/test_three_agent_review.py",
+    "tests/test_review_validation.py", ".github/workflows/three-agent-review.yml",
+]
+PR14_FILES = [
+    "scripts/nx_blind_01_dry_run.py", "tests/test_nx_blind_01_dry_run.py",
+    "docs/NX_BLIND_01_SYNTHETIC_DRY_RUN.md",
+]
+PR15_FILES = [
+    "tools/lock_predictions.py", "tools/generate_nx_blind_mapping.py",
+    "tools/export_expected_signals.py", "tests/test_lock_predictions.py",
+    "tests/test_nx_blind_mapping.py", "tests/test_export_expected_signals.py",
+    "docs/NX_BLIND_01_OPERATOR_GUIDE.md",
 ]
 
 REQUIRED_SECTIONS = {
@@ -39,18 +64,38 @@ REQUIRED_SECTIONS = {
     "remaining uncertainty": r"^\s*(?:[-*]\s*)?(?:#{1,6}\s*)?remaining uncertainty\s*:",
 }
 MIN_REVIEW_CHARACTERS = 700
+MAX_REVIEW_CONTEXT_CHARS = 300000
 
 
 def protocol_context():
     parts = []
-    for rel in FILES:
-        path = ROOT / rel
-        if path.is_file():
-            content = path.read_text(encoding="utf-8")
-            parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
-    if not parts:
-        raise RuntimeError(f"No protocol files found under {ROOT}")
-    return "\n".join(parts)[:100000]
+    loaded_files = 0
+
+    def add_group(label, root, files, revision_env):
+        nonlocal loaded_files
+        revision = os.environ.get(revision_env, "unknown")
+        parts.append(f"\n\n===== SOURCE GROUP: {label}; COMMIT: {revision} =====")
+        for rel in files:
+            path = root / rel
+            if path.is_file():
+                content = path.read_text(encoding="utf-8")
+                parts.append(f"\n\n===== {label}/{rel} =====\n{content}")
+                loaded_files += 1
+
+    add_group("main-protocol", ROOT, MAIN_FILES, "NEURALEX_MAIN_SHA")
+    add_group("PR-13-AI-first", PR13_ROOT, PR13_FILES, "NEURALEX_PR13_SHA")
+    add_group("PR-14-synthetic-rehearsal", PR14_ROOT, PR14_FILES, "NEURALEX_PR14_SHA")
+    add_group("PR-15-lock-hardening", PR15_ROOT, PR15_FILES, "NEURALEX_PR15_SHA")
+    if loaded_files == 0:
+        raise RuntimeError("No review source files found in the selected checkouts")
+    context = "\n".join(parts)
+    if len(context) > MAX_REVIEW_CONTEXT_CHARS:
+        raise RuntimeError(
+            f"review context is {len(context)} characters, above the "
+            f"{MAX_REVIEW_CONTEXT_CHARS}-character limit; split the review rather "
+            "than silently omitting source files"
+        )
+    return context
 
 
 def http_json(url, headers, payload=None, timeout=120, retries=0):
@@ -94,16 +139,16 @@ def build_prompt(agent, context):
     )
     return f"""{role}
 
-Project NEURALEX task: independently review NX-BLIND-01 Revision 3 before reading any other agent's review.
-Use only the public repository material included below. Do not claim to have run code or tests unless you actually can from the supplied text; state what you could and could not verify.
+Project NEURALEX task: independently review the exact source revisions included below. Review PR #13 (AI-first architecture and NX-AI-01 dual-decoder harness), PR #14 (NX-BLIND-01 synthetic dry-run), PR #15 (prediction-lock hardening), and the main-branch NX-BLIND-01 protocol. Review before reading any other agent's review.
+Use only the public repository material included below. Do not claim to have run code or tests unless you actually did; state what you could and could not verify. Source group headers include the commit SHA for each reviewed branch.
 
 Review:
-1. The claimed 72 qualifying splits, graph degree/connectivity, and split selection.
-2. Whether token role/value identifiability follows from the training graph.
-3. The four-repeat plurality chance calculation, with ties counted incorrect.
-4. Trial counts, AB/BA balance, lock/reveal, commitment canonicalization, and leakage.
-5. Strongest competing explanations and confounds.
-6. Exact corrections with file/section references.
+1. PR #13: receiver Docker isolation, read-only root and bind mounts, UID/GID, no-network configuration, resource limits, workspace permissions, packet/prediction validation, prediction locks, dual-decoder assumptions, schema contracts, and scientific claims.
+2. PR #14: schedule/split generation, synthetic mapping, commitment, prediction lock, scoring, and the fact that its synthetic oracle knows the mapping.
+3. PR #15: exact trial-ID coverage, expected-signal matching, CSV header allowlist, private artifact directory checks, mapping generator, and failure/cleanup paths.
+4. Main protocol: the claimed 72 qualifying splits, graph degree/connectivity, split selection, token identifiability, four-repeat plurality chance calculation with ties counted incorrect, trial counts, AB/BA balance, commitment canonicalization, lock/reveal, and leakage.
+5. Identify inconsistencies across main and draft branches, strongest alternative explanations, and any claim that overstates what the evidence demonstrates.
+6. Give exact corrections with file/function/section references and severity.
 
 Return a complete report using these exact section labels, in this order:
 - Verdict:
@@ -263,8 +308,13 @@ def post_issue_comment(issue_number, body):
 def main():
     context = protocol_context()
     reviewers = [("Gemini", 8, call_gemini, extract_gemini_review)]
-    if os.environ.get("XAI_API_KEY"):
+    grok_requested = os.environ.get("NEURALEX_ENABLE_GROK_REVIEW", "").lower() == "true"
+    if grok_requested and os.environ.get("XAI_API_KEY"):
         reviewers.append(("Grok", 7, call_grok, extract_grok_review))
+    elif grok_requested:
+        print("Grok review requested but XAI_API_KEY is not configured; skipping.", file=sys.stderr)
+    else:
+        print("Grok review not enabled for this run; no xAI API request will be made.")
 
     for agent, issue, caller, extractor in reviewers:
         print(f"Requesting independent {agent} review...")
