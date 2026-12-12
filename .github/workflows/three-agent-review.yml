@@ -2,6 +2,32 @@ name: Three-agent independent reviews
 
 on:
   workflow_dispatch:
+    inputs:
+      enable_gemini:
+        description: "Run Gemini review (requires configured repository secret and enabled repository variable)"
+        type: boolean
+        required: true
+        default: true
+      enable_grok:
+        description: "Run Grok review (xAI API usage may incur charges; default off)"
+        type: boolean
+        required: true
+        default: false
+      pr13_ref:
+        description: "Exact branch or commit for PR #13"
+        type: string
+        required: true
+        default: "docs/copilot-agent-guidance"
+      pr14_ref:
+        description: "Exact branch or commit for PR #14"
+        type: string
+        required: true
+        default: "research/nx-blind-01-synthetic-dry-run"
+      pr15_ref:
+        description: "Exact branch or commit for PR #15"
+        type: string
+        required: true
+        default: "fix/nx-blind-prediction-lock-coverage"
   schedule:
     - cron: "0 14 * * *"
 
@@ -15,23 +41,51 @@ concurrency:
 
 jobs:
   independent-reviews:
-    if: ${{ vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true' }}
+    if: ${{ vars.NEURALEX_ENABLE_GEMINI_REVIEW == 'true' && (github.event_name == 'schedule' || inputs.enable_gemini == true) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Check out automation
+      - name: Check out review automation
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
-      - name: Check out current research materials from main
+      - name: Check out main-branch protocol
         uses: actions/checkout@v4
         with:
           ref: main
-          path: review-source
+          path: review-main
+
+      - name: Check out PR #13 AI-first architecture and lab
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.pr13_ref || 'docs/copilot-agent-guidance' }}
+          path: review-pr13
+
+      - name: Check out PR #14 synthetic rehearsal
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.pr14_ref || 'research/nx-blind-01-synthetic-dry-run' }}
+          path: review-pr14
+
+      - name: Check out PR #15 prediction-lock hardening
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.pr15_ref || 'fix/nx-blind-prediction-lock-coverage' }}
+          path: review-pr15
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Record exact source revisions
+        shell: bash
+        run: |
+          echo "NEURALEX_MAIN_SHA=$(git -C review-main rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "NEURALEX_PR13_SHA=$(git -C review-pr13 rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "NEURALEX_PR14_SHA=$(git -C review-pr14 rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "NEURALEX_PR15_SHA=$(git -C review-pr15 rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Verify Gemini API credential is configured
         env:
@@ -42,16 +96,24 @@ jobs:
             exit 1
           fi
 
-      - name: Run Gemini review and optional Grok review
+      - name: Run independent reviews on exact source branches
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
           XAI_MODEL: grok-4.7
           GEMINI_MODEL: gemini-3.8-flash
+          NEURALEX_ENABLE_GROK_REVIEW: ${{ inputs.enable_grok }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
-          NEURALEX_SOURCE_DIR: review-source
+          NEURALEX_MAIN_DIR: review-main
+          NEURALEX_PR13_DIR: review-pr13
+          NEURALEX_PR14_DIR: review-pr14
+          NEURALEX_PR15_DIR: review-pr15
+          NEURALEX_MAIN_SHA: ${{ env.NEURALEX_MAIN_SHA }}
+          NEURALEX_PR13_SHA: ${{ env.NEURALEX_PR13_SHA }}
+          NEURALEX_PR14_SHA: ${{ env.NEURALEX_PR14_SHA }}
+          NEURALEX_PR15_SHA: ${{ env.NEURALEX_PR15_SHA }}
         run: python scripts/three_agent_review.py
 
       - name: Preserve raw review responses and validation diagnostics
