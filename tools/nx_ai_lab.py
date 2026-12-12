@@ -201,9 +201,9 @@ def validate_predictions(
     held_out = receiver_packet["held_out_signals"]
     expected_ids = {row["trial_id"] for row in held_out}
     actual_ids: set[str] = set()
-    allowed_values = {
-        axis: {candidate[axis] for candidate in receiver_packet["task"]["candidate_space"]}
-        for axis in ("A", "B")
+    allowed_pairs = {
+        (candidate["A"], candidate["B"])
+        for candidate in receiver_packet["task"]["candidate_space"]
     }
     if len(predictions) != len(expected_ids):
         raise ValueError("receiver prediction count does not match held-out count")
@@ -228,11 +228,12 @@ def validate_predictions(
         else:
             if not isinstance(prediction, dict) or set(prediction) != {"A", "B"}:
                 raise ValueError("non-abstaining prediction must contain exactly A and B")
-            if any(
-                not isinstance(prediction[axis], str) or prediction[axis] not in allowed_values[axis]
-                for axis in ("A", "B")
+            if (
+                not isinstance(prediction["A"], str)
+                or not isinstance(prediction["B"], str)
+                or (prediction["A"], prediction["B"]) not in allowed_pairs
             ):
-                raise ValueError("prediction contains a value outside the candidate space")
+                raise ValueError("prediction is outside the declared candidate space")
     if actual_ids != expected_ids:
         raise ValueError("receiver predictions do not cover the held-out trials")
 
