@@ -23,7 +23,7 @@ Use separate human operators where possible. If two people operate the sender an
 
 The mapping generator currently uses these eight candidate token IDs:
 
-`Q7, M2, R9, V4, C8, P3, T6, W1`
+`◇, ○, △, □, ☆, ⬡, ⊙, ✚`
 
 The IDs are arbitrary alphanumeric labels, not semantic words. Before the experiment, confirm that all eight display consistently in the chosen channel, are not altered by formatting, and are distinguishable to the receiver. If any token is transformed, truncated, or ambiguous, stop and revise the public protocol before generating a mapping.
 
