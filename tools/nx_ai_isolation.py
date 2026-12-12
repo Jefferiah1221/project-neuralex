@@ -42,7 +42,7 @@ def run_isolated_receiver(
         raise RuntimeError("Docker CLI is required; refusing an unsafe process-only fallback")
     image = os.environ.get("NEURALEX_RECEIVER_IMAGE", "neuralex-nx-ai-receiver:local")
     image_check = subprocess.run(
-        [docker, "image", "inspect", image],
+        [docker, "image", "inspect", "--format", "{{.Id}}", image],
         capture_output=True, text=True, timeout=10,
     )
     if image_check.returncode:
@@ -129,6 +129,8 @@ def run_isolated_receiver(
         metadata = {
             "isolation": "Docker container with network disabled and read-only root filesystem",
             "decoder": algorithm,
+            "image": image,
+            "image_id": image_check.stdout.strip(),
             "receiver_uid": result["receiver_uid"],
             "receiver_gid": result["receiver_gid"],
             "network": "none",
