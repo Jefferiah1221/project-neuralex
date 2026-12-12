@@ -144,6 +144,30 @@ class TestScoring(unittest.TestCase):
         with self.assertRaises(ValueError):
             nx.plurality_result([(0, 1), (0, 1), (0, 1), (9, 1)])
 
+    def test_synthetic_oracle_pipeline_only_checks_plumbing(self):
+        split = nx.select_split("synthetic-only-split")
+        schedule = nx.make_order_schedule(
+            "synthetic-only-order", split["held_out_indices"]
+        )
+        mapping = {
+            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
+            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+        }
+        predictions = {meaning: [] for meaning in split["held_out_meanings"]}
+        for row in schedule:
+            signal = nx.build_signal(mapping, row["meaning"], row["order"])
+            decoded_values = [mapping[token] for token in signal]
+            if row["order"] == "AB":
+                a_value, b_value = decoded_values
+            else:
+                b_value, a_value = decoded_values
+            predicted = (int(a_value[1:]) - 1, int(b_value[1:]) - 1)
+            predictions[row["meaning"]].append(predicted)
+        scored = nx.score_held_out(split["held_out_meanings"], predictions)
+        self.assertEqual(sum(row["presentation_correct_count"] for row in scored), 32)
+        self.assertEqual(sum(row["plurality_correct"] for row in scored), 8)
+        # The test uses the private mapping as an oracle and is not experimental evidence.
+
     def test_missing_held_out_predictions_is_rejected(self):
         with self.assertRaises(ValueError):
             nx.score_held_out([(0, 1)], {})
