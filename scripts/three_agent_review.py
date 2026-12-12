@@ -48,7 +48,7 @@ def protocol_context():
             parts.append(f"\n\n===== {rel} =====\n{content[:18000]}")
     if not parts:
         raise RuntimeError(f"No protocol files found under {ROOT}")
-    return "\n".join(parts)[:65000]
+    return "\n".join(parts)[:90000]
 
 
 def http_json(url, headers, payload=None, timeout=120, retries=0):
