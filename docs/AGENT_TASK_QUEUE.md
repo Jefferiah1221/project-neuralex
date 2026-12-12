@@ -21,7 +21,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Keep fail-closed behavior if required OS isolation cannot be established.
 
 ### P1 — Full JSON Schema validation
-<badge>Completed in PR #13</badge>
+**Status: Complete in PR #13**
 - Added pinned `jsonschema[format]` development dependency.
 - Added Draft 2020-12 meta-schema checks for both published schemas.
 - Added receiver-packet and synthetic Rosetta example conformance tests.
@@ -30,7 +30,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 
 
 ### P1 — Draft NX-AI-01 preregistration-ready protocol
-<badge>Draft completed in PR #13</badge>
+**Status: Draft completed in PR #13**
 - `docs/NX_AI_01_PREREGISTRATION_DRAFT.md` specifies Tier A black-box in-context and Tier B trainable-agent options, information boundaries, signal scope, controls, randomization, metadata, analysis, stopping rules, and replication.
 - It remains a draft: no tier, model, sample size, success threshold, or live schedule has been frozen.
 - Do not submit or timestamp without explicit authorization.
