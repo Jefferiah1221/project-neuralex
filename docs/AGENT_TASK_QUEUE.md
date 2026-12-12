@@ -34,9 +34,11 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 - Do not submit or timestamp the draft.
 
 ### P1 — Independent protocol review readiness
-**Task:** Map each NX-BLIND-01 claim to the exact implementation/test that supports it.
-- Include split count/connectivity, token-role identifiability, order balance, candidate-set inference, tie handling, chance baseline, hash selection, commitment canonicalization, and prediction-lock sequence.
-- Track issues #7 (Grok) and #8 (Gemini); do not call either API or claim a review is complete.
+**Task:** Obtain complete independent review of NX-BLIND-01, NX-AI-01, and the prediction-lock hardening.
+- Review brief: `docs/reviews/INDEPENDENT_REVIEW_BRIEF.md`.
+- ChatGPT's static audit: `docs/reviews/CHATGPT_STATIC_AUDIT.md` (not an external review).
+- Track issues #7 (Grok) and #8 (Gemini); do not call paid APIs or claim a review is complete.
+- Copilot Free must review interactively; do not assume an unattended agent session can be launched.
 
 ### P2 — Machine-native signal inventory
 **Task:** Create a taxonomy and capture schema for tokens, structured payloads, numerical representations, timing, tool/action traces, and authorized multimodal outputs.
@@ -61,6 +63,7 @@ This is a prioritized, no-capital engineering and research-readiness queue. It i
 ## Currently tracked work — do not duplicate
 - Draft PR #13: AI-first architecture, agent instructions, task queue, schemas, isolation threat model, and dual-decoder offline NX-AI-01 harness with OS-level UID/network isolation and resource limits.
 - Draft PR #14: offline NX-BLIND-01 synthetic end-to-end rehearsal. Its synthetic oracle knows the mapping and validates plumbing only; it is not an AI receiver.
+- Draft PR #15: hardens NX-BLIND-01 prediction locks with exact test trial IDs, header allowlisting, and private output-directory checks.
 - Issue #7: Grok independent adversarial review request. It remains an external review request, not evidence of a completed review.
 - Issue #8: Gemini independent technical/statistical verification request. A previous response was incomplete; do not count it as a completed review or trigger another API call without separate approval.
 - Draft PR #6: three-agent coordination charter. Review its scope before proposing overlapping governance documentation.
