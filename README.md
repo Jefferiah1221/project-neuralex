@@ -23,7 +23,8 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [Synthetic Rosetta entry example](examples/rosetta-entry.synthetic.json)
 - [Funding plan](FUNDING.md) — sponsorships are not yet active.
 - [No-cost capital and revenue strategy](docs/FUNDING_AND_REVENUE_PLAN.md) — productized services, grant fit, in-kind support, and safeguards.
-- [Agent communication pilot](docs/PILOT_OFFER.md) — proposed founding-partner service and scope.
+- [Agent communication pilot](docs/PILOT_OFFER.md) — proposed $150 founding-partner evaluation-design service; no live AI experiment is currently offered.
+- [Pilot report template](docs/PILOT_REPORT_TEMPLATE.md) — structured, evidence-first client deliverable.
 - [NX-BLIND-01 experiment protocol](docs/EXPERIMENT_NX_BLIND_01.md)
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
 - [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
