@@ -56,6 +56,29 @@ class TestOrderSchedule(unittest.TestCase):
             nx.make_order_schedule("order-seed"),
         )
 
+    def test_phase_schedule_contains_only_selected_meanings(self):
+        schedule = nx.make_order_schedule("training-seed", meaning_indices=(0, 2, 4, 6))
+        self.assertEqual(len(schedule), 16)
+        self.assertEqual({item["meaning_index"] for item in schedule}, {0, 2, 4, 6})
+
+    def test_rejects_duplicate_meaning_indices(self):
+        with self.assertRaises(ValueError):
+            nx.make_order_schedule("seed", meaning_indices=(1, 1))
+
+
+class TestSignalConstruction(unittest.TestCase):
+    def test_builds_both_token_orders(self):
+        mapping = {
+            "Q7": "A1", "M2": "A2", "R9": "A3", "V4": "A4",
+            "C8": "B1", "P3": "B2", "T6": "B3", "W1": "B4",
+        }
+        self.assertEqual(nx.build_signal(mapping, (0, 0), "AB"), ("Q7", "C8"))
+        self.assertEqual(nx.build_signal(mapping, (0, 0), "BA"), ("C8", "Q7"))
+
+    def test_rejects_invalid_order(self):
+        with self.assertRaises(ValueError):
+            nx.build_signal({"Q7": "A1", "C8": "B1"}, (0, 0), "AA")
+
 
 class TestScoring(unittest.TestCase):
     def test_unique_plurality_is_scored_correctly(self):
