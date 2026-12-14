@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "tradingview": {
+      "disabled": false,
+      "serverUrl": "https://mcp.tradingview.com/mcp",
+      "enabledTools": [
+        "search_pine_scripts",
+        "get_pine_script_info",
+        "validate_pine_script",
+        "run_pine_indicator",
+        "run_pine_backtest"
+      ]
+    }
+  }
+}

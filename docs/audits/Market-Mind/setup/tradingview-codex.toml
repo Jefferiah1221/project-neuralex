@@ -1,0 +1,4 @@
+[mcp_servers.tradingview]
+url = "https://mcp.tradingview.com/mcp"
+enabled_tools = ["search_pine_scripts", "get_pine_script_info", "validate_pine_script", "run_pine_indicator", "run_pine_backtest"]
+default_tools_approval_mode = "prompt"
