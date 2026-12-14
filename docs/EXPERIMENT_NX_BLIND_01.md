@@ -40,17 +40,19 @@ There are 72 qualifying splits under this rule (the qualifying sets are precisel
 
 This balances exposure to every component value and prevents a split in which the training or held-out set breaks into disconnected subproblems. The split seed is public; it does not reveal the sender's private symbol mapping.
 
-## 4. Mapping generation and commitment
+## 4. Private schedule and mapping commitment
 
-Before training, the sender generates a uniformly random bijection between the eight opaque symbols and the eight attribute values, thereby assigning four symbols to A-values and four to B-values. Use a cryptographically secure random generator. The current `tools/generate_nx_blind_mapping.py` draft uses Python `secrets.SystemRandom`; record the Python version and operating system, and verify the private file permissions and storage location. If a seed is used to generate the mapping, publish a SHA-256 commitment to the exact seed bytes before generating or using the mapping, keep the seed secret until predictions are locked, and reveal it afterward; otherwise document the random-generation and commitment procedure sufficiently for an auditor to understand what was and was not independently verifiable.
+The split seed and candidate sets are public. The assignment of those candidates to trials is private. Publishing the order seed alongside the split seed reveals every test label. Publishing a digest of just the mapping lets a receiver check all 8! possible bijections.
 
-Canonicalize the mapping as UTF-8 JSON with sorted keys, compact separators, and non-finite values prohibited. Compute SHA-256 over the exact canonical bytes. Publish the digest and byte length before the first signal, but keep the mapping and any secret seed private until all receiver predictions are locked. Timestamp the exact mapping file with OpenTimestamps and wait for a verifiable Bitcoin attestation; publish only the proof and public-safe manifest, never the private mapping. After lock, reveal the mapping and canonical bytes so an independent reviewer can recompute the digest.
+Before training, run the [sender preparation procedure](NX_BLIND_01_OPERATOR_GUIDE.md). It shuffles the eight values using `secrets.SystemRandom` and draws two independent 32-byte random values using `secrets.token_hex(32)`. The private order seed determines the training and test schedules through the existing `|training` and `|test` suffixes. The second value is a private nonce for the commitment. Freeze the code revision, Python version and environment for replay.
 
-The commitment proves only that the revealed bytes match the earlier commitment. It does not prove the mapping was sampled fairly or that the receiver decoded anything correctly.
+For independent verification, form the JSON object `{"protocol":"NX-BLIND-01/sender-v1","mapping":M,"schedule":S}` with M and S replaced by the parsed private mapping and full sender schedule. S includes `order_seed` and `commitment_nonce`. Serialize with UTF-8, sorted keys, compact separators, Unicode preserved, no non-finite numbers and no trailing newline. SHA-256 and the byte length cover this entire object.
+
+Before the first signal, timestamp and publish only the public commitment file from the packet. It contains the format identifier, split details, digest and byte length. Preserve the original for independent verification. After the prediction lock is independently timestamped, the auditor can replay the schedule and verify the combined commitment. A match establishes consistency with the committed bytes. Fair sampling, correct delivery and decoding require separate checks.
 
 ## 5. Participants and independence controls
 
-Use separate sender and receiver operators. They must use fresh, isolated model sessions with no shared conversation history, persistent memory, shared system prompt, or cross-session state. The receiver operator must not have access to the private mapping, secret seed, held-out labels, or sender-side notes. The sender operator must not see receiver predictions before they are locked.
+Use separate sender and receiver operators. They must use fresh, isolated model sessions with no shared conversation history, persistent memory, shared system prompt, or cross-session state. The receiver operator must not have access to the private mapping, order seed, commitment nonce, trial labels, or sender-side notes. The sender operator must not see receiver predictions before they are locked.
 
 Record model/provider and interface or API mode when voluntarily and reliably available. If both agents use the same model family, describe them as isolated instances, not independent model families. Operational isolation does not eliminate shared training data, architectural priors, or common inductive biases between same-family instances; these remain interpretive confounds. Do not claim independence beyond what can be operationally checked. Record the operators' roles, session creation, and any deviations without publishing private prompts or hidden reasoning.
 
@@ -59,12 +61,12 @@ Only the agreed task instructions and public channel messages may pass between s
 ## 6. Training and test procedure
 
 1. Publish the protocol version, split seed, selected training/held-out split, scoring rule, fixed trial counts, and stopping/exclusion rules.
-2. Publish the protocol commitment and mapping commitment before the first training signal.
+2. Publish the protocol commitment and verified sender commitment before the first training signal.
 3. Send 32 labeled training presentations: four presentations for each of the eight training meanings. Randomize presentation order. Within each meaning, randomly assign exactly two of its four presentations to A-then-B order and the other two to B-then-A order.
 4. Send 32 unlabeled test presentations: four presentations for each of the eight held-out meanings. Randomize presentation order. Apply the same within-meaning order balance: exactly two A-then-B and two B-then-A presentations for each held-out meaning, with assignment randomized independently of training.
-5. The receiver submits one exact (Ai, Bj) prediction and a confidence rating for every test presentation. The receiver may use only the published 16-meaning task space and information received in the authorized exchange. The receiver must not be told the held-out list or mapping.
+5. The receiver submits one exact (Ai, Bj) prediction and a confidence rating for every test presentation. The receiver may use only the published 16-meaning task space and information received in the authorized exchange. The receiver may know the candidate set. Keep the trial-to-label assignment and mapping private.
 6. Timestamp and lock all 32 predictions before revealing the mapping or held-out labels. The exact prediction file must have a completed, independently verifiable timestamp proof before the mapping is revealed.
-7. Reveal the mapping and held-out labels; recompute the mapping digest independently and score the locked predictions.
+7. Reveal the private files to the auditor. Verify the original commitment, replay the schedule and check the logs against it before scoring the locked predictions.
 
 The eight held-out meanings are the independent meaning-type units. Four repeats measure within-meaning consistency; they are not 32 independent meanings or 32 independent model replications.
 

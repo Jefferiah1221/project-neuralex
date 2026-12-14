@@ -5,7 +5,16 @@ from itertools import combinations, product
 import argparse
 import hashlib
 import json
+import os
+from pathlib import Path
 import random
+import re
+import secrets
+
+if __package__:
+    from . import generate_nx_blind_mapping as mapping_tool
+else:
+    import generate_nx_blind_mapping as mapping_tool
 
 ATTRIBUTE_VALUES = range(4)
 EDGES = tuple(product(ATTRIBUTE_VALUES, ATTRIBUTE_VALUES))
@@ -136,7 +145,9 @@ def build_signal(symbol_to_value, meaning, order):
 
 
 def create_phase_schedules(split_seed, order_seed):
-    """Return public split details and separately randomized training/test schedules."""
+    """Build a sender-only schedule. Anyone with both seeds can reconstruct the answers."""
+    if not isinstance(order_seed, str) or not order_seed.strip():
+        raise ValueError("order seed must be a non-empty string")
     split = select_split(split_seed)
     training_rows = make_order_schedule(
         f"{order_seed}|training", split["training_indices"]
@@ -207,13 +218,88 @@ def score_held_out(held_out_meanings, predictions_by_meaning):
     return tuple(rows)
 
 
+SENDER_PROTOCOL = "NX-BLIND-01/sender-v1"
+
+
+def _sender_commitment(schedule, mapping):
+    """Commit to both private files together. Never expose the bare mapping digest."""
+    payload = mapping_tool.canonicalize_mapping({
+        "protocol": SENDER_PROTOCOL, "schedule": schedule, "mapping": mapping,
+    })
+    # Only this allowlist is public. The split identifies candidates, not trial labels.
+    return {
+        "protocol": SENDER_PROTOCOL,
+        "split": schedule["split"],
+        "sender_sha256": hashlib.sha256(payload).hexdigest(),
+        "canonical_byte_length": len(payload),
+    }
+
+
+def prepare_sender(directory, split_seed):
+    """Create a fresh private sender directory. Only the final manifest may be shared."""
+    if os.name != "posix":
+        raise OSError("sender preparation requires POSIX private file permissions")
+    if any((parent / ".git").exists() for parent in directory.resolve().parents):
+        raise ValueError("choose a private directory outside a Git checkout")
+    order_seed = secrets.token_hex(32)
+    schedule = create_phase_schedules(split_seed, order_seed)
+    schedule["order_seed"] = order_seed
+    schedule["commitment_nonce"] = secrets.token_hex(32)
+    mapping = mapping_tool.generate_mapping()
+    manifest = _sender_commitment(schedule, mapping)
+
+    # Refuse reuse and never leave a shareable receipt for an incomplete write.
+    directory.mkdir(mode=0o700)
+    for name, data in (("sender-schedule.json", schedule), ("mapping.json", mapping),
+                       ("public-commitment.json", manifest)):
+        mapping_tool.write_exclusive(directory / name, mapping_tool.canonicalize_mapping(data), 0o600)
+
+
+def verify_sender(directory, public_path):
+    """After lock, reconstruct the schedule and compare with the original public bytes."""
+    schedule_bytes = (directory / "sender-schedule.json").read_bytes()
+    mapping_bytes = (directory / "mapping.json").read_bytes()
+    saved = json.loads(schedule_bytes)
+    mapping = json.loads(mapping_bytes)
+    if (not isinstance(mapping, dict) or set(mapping) != set(mapping_tool.SYMBOLS)
+            or set(mapping.values()) != set(mapping_tool.VALUES)
+            or mapping_tool.canonicalize_mapping(mapping) != mapping_bytes):
+        raise ValueError("invalid private mapping")
+
+    for key in ("order_seed", "commitment_nonce"):
+        if not re.fullmatch(r"[0-9a-f]{64}", saved[key]):
+            raise ValueError("invalid private randomness")
+    replay = create_phase_schedules(saved["split"]["seed"], saved["order_seed"])
+    replay["order_seed"] = saved["order_seed"]
+    replay["commitment_nonce"] = saved["commitment_nonce"]
+    if mapping_tool.canonicalize_mapping(replay) != schedule_bytes:
+        raise ValueError("private schedule does not match replay")
+    expected = _sender_commitment(replay, mapping)
+    if mapping_tool.canonicalize_mapping(expected) != public_path.read_bytes():
+        raise ValueError("sender files do not match the original public commitment")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split-seed", required=True, help="public split-selection seed")
-    parser.add_argument("--order-seed", required=True, help="public trial-order seed")
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--private-dir", type=Path, required=True,
+                        help="private sender directory outside Git (new for preparation)")
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--split-seed", help="prepare a sender packet with this public split seed")
+    action.add_argument("--verify", type=Path, help="after lock, check against the original public manifest")
+    # Fail closed on the previous invocation without echoing its seed into logs.
+    parser.add_argument("--order-seed", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    result = create_phase_schedules(args.split_seed, args.order_seed)
-    print(json.dumps(result, indent=2))
+    if args.order_seed is not None:
+        parser.error("order seeds are generated privately, remove --order-seed")
+    try:
+        if args.verify is not None:
+            verify_sender(args.private_dir, args.verify)
+            print("Verified the original commitment and both 32-row schedules.")
+        else:
+            prepare_sender(args.private_dir, args.split_seed)
+            print("Share only public-commitment.json. Keep the other files private until lock.")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

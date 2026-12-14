@@ -24,7 +24,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [x] Add deterministic NX-BLIND-01 split enumeration and selection.
 - [x] Add an order scheduler with exactly two AB and two BA presentations per meaning.
 - [x] Add descriptive scoring with ties counted incorrect for the per-meaning plurality endpoint.
-- [x] Add private mapping generation and a public-safe SHA-256 commitment manifest.
+- [x] Commit jointly to the private order and mapping, with a separate private nonce.
 - [x] Add offline prediction-lock validation for 32-row receiver CSVs and private canonical lock receipts.
 - [x] Confirm all automated tests pass on the pull request (44 tests passed in the latest code test run).
 - [ ] Review the code and workflow changes; merge only after explicit owner approval.
@@ -59,7 +59,7 @@ No paid agent API is required for the first NX-BLIND-01 pilot. The pilot can use
 - [ ] Dry-run the operator guide and prepare a deviation log.
 - [x] Draft stop conditions for leakage, consent, safety, platform, and data-integrity failures.
 - [ ] Approve the final stop rule with the independent reviewer and participant.
-- [ ] Create and verify OpenTimestamps proofs for the frozen protocol, private mapping, and locked predictions when a real trial is approved.
+- [ ] Create and verify OpenTimestamps proofs for the frozen protocol, public sender commitment, and locked predictions when a real trial is approved.
 - [ ] Choose an appropriate public registry and submit the final protocol before collection, if feasible.
 
 ### Independent review and collaboration
@@ -77,7 +77,7 @@ Do not begin NX-BLIND-01 until every item below is complete:
 2. The 72 valid splits are independently reproduced.
 3. A public split seed and selected split are frozen.
 4. The symbol inventory is finalized and checked for display/accessibility issues.
-5. Mapping generation, private file permissions, commitment verification, and reveal are tested.
+5. Private schedule and mapping generation, file permissions, commitment verification and replay after lock are tested.
 6. Sender/receiver roles, fresh-session controls, and authorized channel are documented.
 7. The trial schedule, prediction lock, log, scoring, exclusions, and stop rules are dry-run with synthetic data.
 8. An independent reviewer has assessed the final protocol.

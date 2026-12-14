@@ -13,7 +13,7 @@
 ### Receiver operator
 - Operates a fresh, isolated receiver session.
 - Receives the task-space instructions, labeled training examples, and unlabeled test signals.
-- Does not receive the private mapping, mapping file, mapping digest before the planned commitment disclosure, or hidden held-out answer key.
+- Does not receive the private mapping, bare mapping digest, order seed, sender schedule or trial answer key before prediction lock.
 - Records one prediction and confidence rating for every test trial.
 - Locks all predictions before the mapping reveal.
 
@@ -27,49 +27,29 @@ The mapping generator currently uses these eight candidate token IDs:
 
 The symbols are intended as arbitrary visual tokens, not attribute labels. They are not guaranteed to be culturally or perceptually neutral. Before the experiment, confirm that all eight display consistently in the chosen channel, are not altered by formatting, and are distinguishable to the receiver. If any token is transformed, truncated, or ambiguous, stop and revise the public protocol before generating a mapping.
 
-## 1. Freeze the public split and trial order
+## 1. Freeze the split and the private trial order
 
-Generate two independent random seeds before the first exchange. They are public design seeds, not private mapping material. A local shell can generate them with:
+Publish the **split seed** and the selected candidate sets. Keep the **order seed** private. With both seeds, a receiver can regenerate all 32 test labels without observing any signals. A run that disclosed both seeds cannot be repaired by hiding the schedule later.
 
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
-
-Use one seed for split selection and another for order scheduling. Freeze and timestamp the exact protocol and analysis files before the first signal. The recommended no-cost proof method is documented in [the timestamping plan](NX_BLIND_01_TIMESTAMPING.md); for example, use `ots stamp docs/EXPERIMENT_NX_BLIND_01.md`, then `ots verify` and wait for a successful Bitcoin attestation. Publish the protocol revision, both seeds, the selected training/held-out split, and the schedule-generation code before sending the first signal.
-
-Generate the split and the two phase schedules:
+Use a trusted POSIX machine, a private local parent directory outside Git and cloud sync, and a new directory name for every run. Record the exact code revision and Python version for replay. After the release gates are met, generate a fresh public split seed and prepare the sender files in one step. The example assumes the parent directory already exists.
 
 ```bash
-python tools/nx_blind_01.py --split-seed "PUBLIC_SPLIT_SEED" --order-seed "PUBLIC_ORDER_SEED"
+SPLIT_SEED=$(python -c "import secrets; print(secrets.token_hex(32))")
+python tools/nx_blind_01.py --split-seed "$SPLIT_SEED" \
+  --private-dir "/secure/local/path/run-01"
 ```
 
-The output contains:
-- the SHA-256 seed digest and zero-based index into the 72 valid splits;
-- eight training meanings and eight held-out meanings;
-- 32 training presentations with `TRN-01`–`TRN-32` IDs and 32 test presentations with `TST-01`–`TST-32` IDs;
-- exactly two AB and two BA orders for each meaning within its phase.
+The tool creates a new directory (0700) containing three files (0600). It refuses to reuse a directory or accept a caller-supplied order seed. If creation fails, stop and keep any partial files private.
 
-Keep the generated schedule available to the sender operator. The receiver should see only the next authorized presentation, not the private sender worksheet.
+- **Share only `public-commitment.json`** from this directory. It contains the public split details, commitment format, SHA-256 digest and canonical byte length.
+- Keep `sender-schedule.json` private. It contains the order seed, a separate random commitment nonce and the exact 32 training and 32 test presentations. Each meaning has two AB and two BA presentations.
+- Keep `mapping.json` private. It contains the symbol-to-value bijection. Never publish a checksum of this file alone. A receiver can try all 40,320 possible assignments.
 
-## 2. Generate the private mapping and commitment
+## 2. Commit before the first signal
 
-Use a local, trusted machine. Do not use a shared or public cloud notebook. Keep the private mapping outside the repository and outside synchronized folders.
+Check storage permissions. Freeze the protocol, analysis plan and generation code. Follow the [timestamping plan](NX_BLIND_01_TIMESTAMPING.md) for those records and the **exact public commitment file**. Wait for independent verification and give the auditor a copy of the original commitment and proof before training. Publish the public commitment, approved proof reference and frozen protocol information. Share files individually, never the entire sender directory.
 
-```bash
-python tools/generate_nx_blind_mapping.py \
-  --mapping-output "/secure/local/path/neuralex-private-mapping.json" \
-  --manifest-output "./public-mapping-commitment.json"
-```
-
-The mapping file is created with owner-only permissions (0600) on supported POSIX systems. The separate manifest contains the SHA-256 digest, canonical byte length, canonicalization description, and generation method; it does not contain the mapping itself. Before the first signal, timestamp the exact private mapping file locally with OpenTimestamps and verify the proof. Publish only the manifest and approved proof reference, never the mapping file.
-
-Before using the mapping:
-1. Verify the private file is readable only by the sender operator.
-2. Verify the manifest contains no symbol-to-value pairs.
-3. Publish the manifest before the first signal.
-4. Never upload the private mapping to GitHub, SwarmMemo, a shared drive, or the receiver's session.
-
-The digest commits to exact canonical JSON bytes. It does not prove that the mapping was generated fairly or that any receiver decoded it.
+The commitment covers both private files together, including the private random nonce. The standalone mapping tool's checksum is for local checks only. A commitment lets the auditor detect a later change. It cannot establish fair sampling or successful decoding.
 
 ## 3. Training phase
 
@@ -106,24 +86,27 @@ Before revealing the mapping or any test labels:
 5. Publish or otherwise independently timestamp the digest and record the exact lock time and proof reference.
 6. Preserve the original CSV, canonical JSON, receipt, and `.ots` proof unchanged.
 
-Do not reveal the mapping until the lock receipt is recorded and the timestamp proof is independently verifiable. A digest without a completed timestamp proof is weaker evidence of when the predictions were fixed; document the actual mechanism used.
+Do not reveal the order seed, schedule or mapping until the lock receipt is recorded and the timestamp proof is independently verifiable. A digest without a completed timestamp proof is weaker evidence of when the predictions were fixed; document the actual mechanism used.
 
 ## 6. Reveal and scoring
 
-After lock:
-1. Reveal the private mapping and mapping canonical bytes to the independent auditor.
-2. Recompute the mapping digest and compare it with the pre-trial manifest.
-3. Reveal the held-out answer labels to the scorer.
-4. Score presentation-level exact matches and per-meaning plurality outcomes using `tools/nx_blind_01.py`.
-5. Ties for the highest vote count are incorrect for the primary per-meaning plurality score.
-6. Publish the complete permitted trial log, deviations, exclusions, raw authorized signals, scoring output, and limitations.
+After the independent prediction timestamp verifies, give the authorized auditor both original private files under the data plan. The auditor must use the **pre-training copy** of the commitment, with its timestamp verified, and the frozen code and Python version.
+
+```bash
+python tools/nx_blind_01.py --private-dir "/secure/local/path/run-01" \
+  --verify "/audit/pre-training/public-commitment.json"
+```
+
+The verifier checks the bijection, regenerates both schedules and compares the canonical commitment byte for byte. A failure stops scoring. This command does not verify timestamps, the prediction lock or what was actually delivered. Compare the sender and receiver logs with the replayed signals, check the locked file against the independently recorded prediction digest, and document discrepancies before scoring.
+
+Score only the locked predictions using `tools/nx_blind_01.py`. Report presentation-level exact matches and per-meaning plurality outcomes. Ties for the highest count are incorrect. Publish the permitted trial log, deviations, exclusions, authorized signals, scores and limitations.
 
 Never silently discard or replace failed trials. Keep any private mapping or participant-identifying information out of public artifacts unless consent and the data plan explicitly permit release.
 
 ## Stop conditions
 
 Pause immediately if:
-- the private mapping, secret notes, or held-out labels reach the receiver;
+- the order seed, sender schedule, private mapping, bare mapping digest, secret notes or trial labels reach the receiver before lock;
 - the receiver receives feedback or hints beyond the protocol;
 - the prediction lock cannot be independently timestamped;
 - a token is altered or ambiguous in the channel;
