@@ -41,7 +41,7 @@ Do not treat a pending calendar response as a completed blockchain timestamp. Wa
 
 ### Browser workflow
 
-The OpenTimestamps website also provides an in-browser stamper and verifier. It calculates the hash in the browser and offers a proof file. This is the simplest route on a phone or computer without a local Bitcoin node. Keep the original file private when stamping a private mapping or prediction file. Download the proof and verify it before relying on it.
+The OpenTimestamps website also provides an in-browser stamper and verifier. It calculates the hash in the browser and offers a proof file. This is the simplest route on a phone or computer without a local Bitcoin node. For the sender, stamp the combined public commitment. Keep the prediction file private when stamping it. Download the proof and verify it before relying on it.
 
 The command-line client documentation notes that full Bitcoin verification may require access to a local Bitcoin Core node (or another supported independent verification method). Do not assume the CLI verification command will work on every device. Use the browser verifier or arrange independent verification before the reveal.
 
@@ -59,9 +59,9 @@ The command-line client documentation notes that full Bitcoin verification may r
 1. Freeze the final experiment protocol and preregistration draft.
 2. Compute and record SHA-256 digests for the exact frozen files.
 3. Timestamp the protocol and analysis plan.
-4. Generate the private mapping locally and create the public-safe mapping commitment manifest.
-5. Timestamp the exact private mapping file locally; keep the mapping and proof private with the sender operator.
-6. Publish only the protocol version, split seed, selected split, mapping digest/byte length, and any approved proof reference before the first signal.
+4. Follow the [operator guide](NX_BLIND_01_OPERATOR_GUIDE.md) to create the private schedule, mapping and combined public commitment.
+5. Timestamp the exact `public-commitment.json` and verify the proof. Preserve an independent copy before training. Never publish the order seed, sender schedule, mapping or a bare mapping digest before lock.
+6. Publish the frozen protocol information, public commitment (including the split seed and selected split) and approved proof reference before the first signal.
 
 ### Before mapping reveal
 1. The receiver exports the complete 32-row prediction record.
@@ -70,7 +70,7 @@ The command-line client documentation notes that full Bitcoin verification may r
 4. Timestamp the exact prediction file.
 5. Wait until the timestamp proof verifies successfully.
 6. Record the UTC lock time, digest, proof filename, and verification result in the lock receipt.
-7. Only then reveal the mapping and held-out labels.
+7. Only then reveal the private schedule and mapping to the auditor for replay against the pre-training commitment.
 
 The receiver's prediction file must not contain the true held-out labels or private mapping.
 

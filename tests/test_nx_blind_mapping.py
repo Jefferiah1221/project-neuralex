@@ -3,6 +3,7 @@ import hashlib
 import json
 import pathlib
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,11 +19,11 @@ class TestMappingGeneration(unittest.TestCase):
         self.assertEqual(set(mapping.values()), set(generator.VALUES))
         self.assertEqual(len(mapping), 8)
 
-    def test_private_mapping_and_public_manifest(self):
+    def test_private_mapping_and_private_digest(self):
         with tempfile.TemporaryDirectory() as directory:
             mapping_path = pathlib.Path(directory) / "private" / "mapping.json"
-            manifest_path = pathlib.Path(directory) / "public" / "commitment.json"
-            manifest, private_path, public_path = generator.create_mapping_files(
+            manifest_path = pathlib.Path(directory) / "private" / "commitment.json"
+            manifest, private_path, digest_path = generator.create_mapping_files(
                 mapping_path, manifest_path
             )
             mapping_bytes = private_path.read_bytes()
@@ -30,13 +31,13 @@ class TestMappingGeneration(unittest.TestCase):
             expected_digest = hashlib.sha256(
                 generator.canonicalize_mapping(mapping)
             ).hexdigest()
-            saved_manifest = json.loads(public_path.read_text(encoding="utf-8"))
+            saved_manifest = json.loads(digest_path.read_text(encoding="utf-8"))
 
             self.assertEqual(manifest["mapping_sha256"], expected_digest)
             self.assertEqual(saved_manifest["mapping_sha256"], expected_digest)
             self.assertFalse(saved_manifest["mapping_revealed"])
             self.assertEqual(stat.S_IMODE(private_path.stat().st_mode), 0o600)
-            self.assertEqual(stat.S_IMODE(public_path.stat().st_mode), 0o644)
+            self.assertEqual(stat.S_IMODE(digest_path.stat().st_mode), 0o600)
             self.assertNotIn("◇", saved_manifest)
             self.assertNotIn("A1", saved_manifest)
 
@@ -49,6 +50,18 @@ class TestMappingGeneration(unittest.TestCase):
                 generator.create_mapping_files(mapping_path, manifest_path)
             self.assertEqual(mapping_path.read_text(encoding="utf-8"), "keep this")
             self.assertFalse(manifest_path.exists())
+
+    def test_legacy_cli_does_not_print_mapping_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            result = subprocess.run(
+                [sys.executable, "-B", generator.__file__, "--mapping-output", root / "mapping.json",
+                 "--manifest-output", root / "digest.json"],
+                capture_output=True, text=True, check=True, timeout=15,
+            )
+            digest = hashlib.sha256((root / "mapping.json").read_bytes()).hexdigest()
+            self.assertNotIn(digest, result.stdout + result.stderr)
+            self.assertIn("private", result.stdout.lower())
 
     def test_identical_paths_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

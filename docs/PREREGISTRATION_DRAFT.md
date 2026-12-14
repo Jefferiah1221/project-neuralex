@@ -18,7 +18,7 @@ Exploratory hypothesis: the receiver will decode held-out combinations above sim
 Use the 4×4 meaning space and the deterministic 72-split selection procedure in the experiment protocol. Use a newly generated random bijection from eight opaque symbols to eight attribute values. For each meaning, four presentations are made; exactly two use A-then-B and two B-then-A, with assignment randomized. Randomize presentation order separately for training and test.
 
 ## Blinding and information control
-The sender operator alone holds the mapping and secret mapping seed, if any. The receiver operator receives only the task instructions, labeled training exchanges, and unlabeled test signals. Lock the receiver's 32 predictions before revealing the mapping. Timestamp the exact prediction file and wait for an independently verifiable OpenTimestamps proof before reveal; see the [timestamping plan](NX_BLIND_01_TIMESTAMPING.md). Record any suspected leakage as a protocol deviation.
+Publish the split and the combined sender commitment before training. Only the sender holds the mapping, order seed, nonce and trial schedule until the prediction lock. The receiver operator receives only the task instructions, labeled training exchanges, and unlabeled test signals. Lock the receiver's 32 predictions before revealing either private file. The auditor must replay both schedules and verify the original commitment before scoring. Timestamp the exact prediction file and wait for an independently verifiable OpenTimestamps proof before reveal; see the [timestamping plan](NX_BLIND_01_TIMESTAMPING.md). Record any suspected leakage as a protocol deviation.
 
 ## Outcomes
 1. Presentation-level exact-match accuracy (32 rows).
@@ -33,7 +33,7 @@ The sender operator alone holds the mapping and secret mapping seed, if any. The
 - Report simple baselines and full vote patterns; do not treat 32 rows or eight meaning types as independent model replications.
 
 ## Exclusions and stopping
-No early stopping for apparent success. Stop only for consent, safety, platform, or data-integrity reasons. Mark the run inconclusive if the split is invalid, mapping or held-out labels leak, predictions are not locked before reveal, or delivery failures materially compromise planned trials. Retain all records and report exclusions with reasons. Do not silently replace trials.
+No early stopping for apparent success. Stop only for consent, safety, platform, or data-integrity reasons. Mark the run inconclusive if the split is invalid, the mapping, order seed, schedule or trial labels leak, predictions are not locked before reveal, or delivery failures materially compromise planned trials. Retain all records and report exclusions with reasons. Do not silently replace trials.
 
 ## Analysis
 Descriptive only. Report raw counts, per-meaning outcomes, order-stratified outcomes, confusion matrix, and confidence descriptively. No row-level binomial test, no confirmatory p-value, and no inferential claim from the eight held-out meaning types.
@@ -46,7 +46,7 @@ Record every deviation with timestamp, affected trial IDs, cause, and dispositio
 - [ ] Final protocol and analysis plan timestamped with a completed OpenTimestamps proof.
 - [ ] OSF Registry public/embargo choice reviewed and preregistration submitted before collection.
 - [ ] Split seed and selected split independently recomputed.
-- [ ] Mapping generator and commitment procedure tested.
+- [ ] Private order and mapping generation, combined commitment and post-lock replay tested.
 - [ ] Sender/receiver operator separation confirmed.
 - [ ] Prediction-lock format and timestamp procedure tested.
 - [ ] Trial log and scoring sheet tested with synthetic data.

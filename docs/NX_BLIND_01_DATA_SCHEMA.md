@@ -9,7 +9,8 @@ This schema is for templates only. No trial data have been collected.
 | Sender log | True meaning labels, mapping-derived tokens, planned/delivered signals | Sender operator only | Auditor/scorer under agreed data plan |
 | Receiver predictions | Observed signals, predictions, confidence, timestamps | Receiver operator and lock custodian | Auditor/scorer |
 | Mapping JSON | Private symbol-to-value bijection | Sender operator only | Revealed after lock |
-| Mapping commitment manifest | Mapping digest, byte length, generation/canonicalization metadata | Public | Public |
+| Sender schedule JSON | Order seed, private nonce, split and ordered training/test answer keys | Sender operator only | Auditor after verified lock |
+| Public commitment JSON | Format, public split, combined SHA-256 digest and canonical byte length | Public | Public |
 | Prediction lock receipt | Prediction digest, byte length, lock time, timestamp receipt | Public or independent custodian | Public |
 | Deviation log | Protocol departures, impact, disposition | Operators and auditor | Published only within consent/data plan |
 
@@ -41,7 +42,7 @@ This schema is for templates only. No trial data have been collected.
 2. Use `tools/lock_predictions.py` to validate the 32-row receiver CSV and serialize the complete prediction object as canonical UTF-8 JSON using sorted keys, compact separators, Unicode preserved, and non-finite values prohibited.
 3. Compute SHA-256 over those exact bytes with `tools/commitment.py`.
 4. Record the digest, canonical byte length, UTC lock time, and an independent timestamp receipt in `NX_BLIND_01_PREDICTION_LOCK_TEMPLATE.json`.
-5. Preserve the original CSV, canonical JSON file, and receipt unchanged and reveal no mapping until the OpenTimestamps proof is independently verifiable.
+5. Preserve the original CSV, canonical JSON file and receipt unchanged. Withhold the mapping and sender schedule until the OpenTimestamps proof is independently verifiable. Then follow the [replay procedure](NX_BLIND_01_OPERATOR_GUIDE.md#6-reveal-and-scoring).
 
 A local clock timestamp alone is not an independent timestamp receipt. The final protocol must specify the public or trusted timestamp mechanism before collection. A Git commit or public hash post may be suitable only after the project owner approves publication.
 

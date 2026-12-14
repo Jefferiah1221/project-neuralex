@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Create a private NX-BLIND-01 symbol mapping and a public-safe commitment manifest."""
+"""Create a private mapping and private checksum for local checks.
+
+For a publishable NX-BLIND-01 commitment, use nx_blind_01.py instead.
+"""
 import argparse
 import hashlib
 import json
@@ -45,7 +48,7 @@ def write_exclusive(path, content, mode):
 
 
 def create_mapping_files(mapping_path, manifest_path):
-    """Write private mapping (0600) and public-safe digest manifest (0644)."""
+    """Keep both files private. A bare digest can identify one of just 8! mappings."""
     mapping_path = Path(mapping_path)
     manifest_path = Path(manifest_path)
     if mapping_path.resolve() == manifest_path.resolve():
@@ -66,26 +69,20 @@ def create_mapping_files(mapping_path, manifest_path):
 
     private_path = write_exclusive(mapping_path, canonical_bytes, 0o600)
     try:
-        public_path = write_exclusive(manifest_path, manifest_bytes, 0o644)
+        digest_path = write_exclusive(manifest_path, manifest_bytes, 0o600)
     except Exception:
         private_path.unlink(missing_ok=True)
         raise
-    return manifest, private_path, public_path
+    return manifest, private_path, digest_path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mapping-output", required=True, help="private mapping file path; must not be committed")
-    parser.add_argument("--manifest-output", required=True, help="public-safe commitment manifest path")
+    parser.add_argument("--manifest-output", required=True, help="private checksum file path")
     args = parser.parse_args()
-    manifest, private_path, public_path = create_mapping_files(
-        args.mapping_output, args.manifest_output
-    )
-    print(f"Private mapping created: {private_path}")
-    print(f"Public-safe manifest created: {public_path}")
-    print(f"SHA-256: {manifest['mapping_sha256']}")
-    print(f"Canonical byte length: {manifest['canonical_byte_length']}")
-    print("Do not publish or commit the private mapping before predictions are locked.")
+    create_mapping_files(args.mapping_output, args.manifest_output)
+    print("Keep both files private. Use nx_blind_01.py for a publishable commitment.")
 
 
 if __name__ == "__main__":
