@@ -1,0 +1,15 @@
+out/
+packages/
+/portable/
+output/
+node_modules/
+.DS_Store
+__pycache__/
+resource_windows_amd64.syso
+resource_windows_arm64.syso
+paper-bot.json
+staging/
+account.json
+*.local
+.env
+.env.*
