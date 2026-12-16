@@ -47,27 +47,9 @@ async function test(browser){
   const nav=k=>page.locator((mobile?"#mobile":".topnav")+' [data-v="'+k+'"]').click();
   const amount=await page.textContent("#amount");
   await nav("bot");await wait(".bot-form");
-  assert((await page.locator("#botSource option").count())===(hosted?5:2));
-  const engines=()=>page.locator("#botEngine option").evaluateAll(options=>options.map(x=>x.value));
-  assert.deepEqual(await engines(),hosted?["rules","neighbors","local","codex","gemini"]:["rules","neighbors"]);
-  if(hosted){
-    for(const k of ["gemini","codex","local"]){
-      await page.selectOption("#botEngine",k);
-      assert.equal(await page.locator("#botBudget option:last-child").getAttribute("value"),k==="local"?"12":"3");
-      if(await page.locator('[data-do="botStart"]').isEnabled()){
-        assert.equal(await page.isChecked("#botConsent"),false);
-        await cmd("botStart");await wait("#botError:not(:empty)");
-        assert.match(await page.textContent("#botError"),/connection/);
-      }
-    }
-    await page.selectOption("#botSource","kraken");
-    assert.deepEqual(await engines(),["rules","neighbors","local"]);
-    await page.selectOption("#botSource","iex");
-    assert.deepEqual(await engines(),["rules","neighbors"]);
-    await page.selectOption("#botSource","sample");
-    assert.equal(await page.inputValue("#botEngine"),"rules");
-    assert.equal((await get("bot")).session.run,null);
-  }
+  assert.deepEqual(await page.locator("#botSource option").evaluateAll(options=>options.map(x=>x.value)),["sample"]);
+  assert.deepEqual(await page.locator("#botEngine option").evaluateAll(options=>options.map(x=>x.value)),["rules","neighbors"]);
+  assert.equal(await page.evaluate(()=>Bot.view.features.syntheticOnly),true);
   await cmd("botOptions");
   await page.fill("#botStake","1500");await cmd("botApply");
   assert.match(await page.textContent("#modalError"),/Entry size/);
@@ -132,30 +114,13 @@ async function test(browser){
   assert.deepEqual(downloaded.run,r);assert(!downloaded.recent);
   await page.reload();await finish();assert.deepEqual((await session()).run,r);
   console.log("PASS 100-bar model replay, 28 fills, costs, receipts, exports, chart and reload");
-  await cmd("botNew");await page.selectOption("#botSource","csv");
-  const file=async n=>page.setInputFiles("#botFile",{name:"XYZ.csv",mimeType:"text/csv",buffer:Buffer.from("date,open,high,low,close\n"+sample(n).join("\n"))});
-  await file(20);await wait("#botError:not(:empty)");
-  assert.match(await page.textContent("#botError"),/22 to 5,000/);
-  await file(28);await page.waitForFunction(()=>Bot.view.csv?.bars?.length===28);
-  await page.selectOption("#botEngine","rules");
-  await page.check("#botFast");await cmd("botStart");await finish();
-  const imported=(await session()).run;
-  assert.equal(imported.config.symbol,"XYZ");assert.equal(imported.history.length,8);
-  assert.equal(imported.history[0].fill.price,12000*10005);
-  assert.equal(imported.history[7].fill.side,"sell");
-  assert.equal(imported.bot.fills,2);assert.deepEqual(imported.rules,imported.bot);
-  assert.equal(imported.bot.qty,0);
-  if(hosted){
-    await cmd("botNew");
-    await page.selectOption("#botSource","kraken");
-    await cmd("botStart");await wait("#botError:not(:empty)");
-    assert.match(await page.textContent("#botError"),/connection/);
-    assert.deepEqual((await get("bot")).session.run,imported);
-    assert.equal(await get("state"),null);
-  }
+  await cmd("botNew");
+  assert.deepEqual(await page.locator("#botSource option").evaluateAll(options=>options.map(x=>x.value)),["sample"]);
+  assert.deepEqual(await page.locator("#botEngine option").evaluateAll(options=>options.map(x=>x.value)),["rules","neighbors"]);
+  if(hosted)assert.equal(await get("state"),null);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
-  console.log("PASS CSV, invalid history, next-close pricing, no external requests, no page errors");
+  console.log("PASS synthetic-only controls, next-close pricing, no external requests, no page errors");
 }
 (async()=>{
   const browser=await (wk?webkit:ff?firefox:chromium).launch(wk||ff?{}:{channel:"chrome"});

@@ -27,8 +27,8 @@ function consentNote(c){
 }
 function botForm(){
   const {draft:c,features:f,fast,csv,session}=Bot.view;
-  const sources=Object.entries(Bot.sources).filter(([v])=>f.desktop||["sample","csv"].includes(v));
-  const engines=Object.entries(Bot.engines).filter(([v])=>["rules","neighbors"].includes(v)||(f.desktop&&(!Bot.feeds(c)||Bot.btc(c)&&v==="local")));
+  const sources=Object.entries(Bot.sources).filter(([v])=>f.syntheticOnly?v==="sample":f.desktop||["sample","csv"].includes(v));
+  const engines=Object.entries(Bot.engines).filter(([v])=>["rules","neighbors"].includes(v)||(!f.syntheticOnly&&f.desktop&&(!Bot.feeds(c)||Bot.btc(c)&&v==="local")));
   const ticker=Bot.btc(c)?"":c.source==="csv"?
     `<label class="inputlabel">CSV file<input type="file" id="botFile" accept=".csv,text/csv"></label>
     ${csv?`<small>${safe(csv.id)} · ${csv.bars.length.toLocaleString()} completed bars</small>`:""}`:

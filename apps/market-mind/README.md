@@ -1,3 +1,5 @@
+> **Synthetic-only integration candidate (PR #17 follow-up).** The automatic bot permits sample-labelled replay and deterministic strategies only. Connected sources, imported bot CSV, and all model execution are disabled; the connected adapter code and historical documentation below are retained for review, not enabled instructions. Do not use the contributor's earlier published binaries as builds of this candidate. The separate manual simulator retains local CSV import; data rights remain the operator's responsibility. Sample-labelled bars are not independently authenticated as synthetic. Native Windows and full regression tests remain required before deployment.
+
 # Market Mind Bot
 
 Practice on your laptop with simulated cash. The bot watches prices, makes a decision, fills orders on the next close and records the outcome. The Portfolio tab is for manual trades. Each has its own cash and history. There is no brokerage order route.

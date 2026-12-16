@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"time"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -105,5 +107,35 @@ func TestDamagedFilePreserved(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(f); string(b) != "broken" {
 		t.Fatal("damaged account overwritten")
+	}
+}
+
+func TestBotJoinWaitsForCleanup(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cleaning := make(chan struct{})
+	release := make(chan struct{})
+	joined := make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func(){ close(release) }) }
+	defer unblock()
+	defer cancel()
+	done := startBotLoop(func(){
+		<-ctx.Done()
+		close(cleaning)
+		<-release
+	})
+	go func(){ stopAndJoinBot(cancel, done); close(joined) }()
+	select {
+	case <-cleaning:
+	case <-time.After(time.Second): t.Fatal("worker did not receive cancellation")
+	}
+	select {
+	case <-joined: t.Fatal("returned before cleanup")
+	default:
+	}
+	unblock()
+	select {
+	case <-joined:
+	case <-time.After(time.Second): t.Fatal("cleanup not joined")
 	}
 }

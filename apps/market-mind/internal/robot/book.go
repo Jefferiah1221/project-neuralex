@@ -32,6 +32,13 @@ var ticker = regexp.MustCompile("^[A-Z][A-Z0-9.-]{0,9}$")
 func (c Config) Live() bool   { return c.Source == "iex" || c.Source == "kraken" }
 func (c Config) Cloud() bool  { return c.Engine == "codex" || c.Engine == "gemini" }
 func (c Config) Remote() bool { return c.Engine == "local" || c.Cloud() }
+// CheckSynthetic restricts inputs and strategy; sample labels are not proof of provenance.
+func (c Config) CheckSynthetic() error {
+	if c.Source != "sample" || (c.Engine != "rules" && c.Engine != "neighbors") {
+		return errors.New("Synthetic candidate: only sample replay and deterministic strategies are enabled.")
+	}
+	return c.Check()
+}
 func (c Config) Check() error {
 	switch {
 	case !ticker.MatchString(c.Symbol):

@@ -22,9 +22,7 @@ func update(raw string) error {
 	switch cmd.Action {
 	case "start":
 		c := cmd.Config
-		if c.Remote() || c.Live() || c.Source == "btc-history" {
-			return errors.New("Open the desktop app for connected inputs.")
-		}
+		if err := c.CheckSynthetic(); err != nil { return err }
 		if err := current.Start(cmd, "On device"); err != nil {
 			return err
 		}
@@ -52,7 +50,7 @@ func handle(_ js.Value, args []js.Value) any {
 		current = robot.Session{}
 		raw := args[1].String()
 		if raw != "" {
-			if json.Unmarshal([]byte(raw), &current) != nil || current.Verify() != nil || current.Run.Config.Live() || current.Run.Config.Remote() {
+			if json.Unmarshal([]byte(raw), &current) != nil || current.Verify() != nil || current.Run.Config.CheckSynthetic() != nil {
 				current = robot.Session{}
 				err = errors.New("Cannot verify this saved offline run. The original is unchanged.")
 			} else if current.Running() {
@@ -67,7 +65,7 @@ func handle(_ js.Value, args []js.Value) any {
 	if err != nil {
 		data, _ = json.Marshal(map[string]string{"error": err.Error()})
 	} else {
-		data, _ = json.Marshal(map[string]any{"session": current, "features": map[string]bool{"desktop": false}})
+		data, _ = json.Marshal(map[string]any{"session": current, "features": map[string]bool{"desktop": false, "syntheticOnly": true}})
 	}
 	return string(data)
 }

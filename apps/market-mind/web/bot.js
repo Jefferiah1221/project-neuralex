@@ -160,6 +160,7 @@ const Bot=(()=>{
   }
   function start(){
     const c=view.draft;
+    if(view.features.syntheticOnly&&(c.source!=="sample"||!["rules","neighbors"].includes(c.engine)))throw Error("Synthetic candidate: sample replay and deterministic strategies only.");
     if(c.source==="csv"&&!view.csv)throw Error("Choose a CSV with at least 22 rows first.");
     if(c.source==="csv")c.symbol=view.csv.id;
     const bars=c.source==="sample"?sample(c.symbol):c.source==="csv"?view.csv.bars:[];

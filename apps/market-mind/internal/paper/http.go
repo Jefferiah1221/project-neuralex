@@ -55,8 +55,7 @@ func (w *Worker) ServeHTTP(out http.ResponseWriter, req *http.Request) {
 		return
 	}
 	data, _ := json.Marshal(map[string]any{"session": w.state, "features": map[string]any{
-		"gemini": clientPath("agy") != "" && geminiName() != "", "geminiModel": geminiName(),
-		"alpaca": hasAlpaca(), "local": localName(), "port": localPort(), "codex": codexPath() != "", "desktop": true,
+		"gemini": false, "alpaca": false, "codex": false, "desktop": true, "syntheticOnly": true,
 	}})
 	w.mu.Unlock()
 	out.Write(data)

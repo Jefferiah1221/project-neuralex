@@ -22,6 +22,7 @@ type Worker struct {
 	cancel  context.CancelFunc
 	ctx     context.Context
 	blocked error
+	checkConfig func(robot.Config) error
 	next    time.Time
 	armed   time.Time
 }
@@ -29,13 +30,21 @@ type Worker struct {
 var saveError = errors.New("Cannot save bot progress. The simulation stopped. Check free space and reopen the app.")
 
 func Open(ctx context.Context, path string, save writer) *Worker {
-	w := &Worker{file: path, ctx: ctx, save: save, feed: completed, model: decide}
+	// External adapters are deliberately not wired in this candidate.
+	w := &Worker{file: path, ctx: ctx, save: save, checkConfig: robot.Config.CheckSynthetic,
+		feed: func(context.Context, robot.Config, time.Time) ([]robot.Bar, error) { return nil, invalidFeed },
+		model: func(context.Context, string, string, robot.Facts) (robot.Decision, error) { return robot.Decision{}, badAnswer },
+	}
 	b, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return w
 	}
 	if err != nil || len(b) > 12<<20 || json.Unmarshal(b, &w.state) != nil || w.state.Verify() != nil {
 		w.blocked = errors.New("The saved bot run could not be verified. Its file has been preserved. Manual practice is still available.")
+		return w
+	}
+	if err := w.checkConfig(w.state.Run.Config); err != nil {
+		w.blocked = err
 		return w
 	}
 	if w.state.Running() {
@@ -63,6 +72,14 @@ func (w *Worker) Execute(ctx context.Context, cmd robot.Command) error {
 	defer w.mu.Unlock()
 	if w.blocked != nil {
 		return w.blocked
+	}
+	if w.ctx.Err() != nil || ctx.Err() != nil {
+		return errors.New("The worker is shutting down.")
+	}
+	if cmd.Action == "start" {
+		if err := w.checkConfig(cmd.Config); err != nil { return err }
+	} else if w.state.Run != nil {
+		if err := w.checkConfig(w.state.Run.Config); err != nil { return err }
 	}
 	if err := w.state.Check(cmd); err != nil {
 		return err
@@ -143,6 +160,14 @@ func (w *Worker) tick(now time.Time) {
 		return
 	}
 	r := s.Run
+	if r == nil {
+		w.blocked = errors.New("Missing run.")
+		return
+	}
+	if err := w.checkConfig(r.Config); err != nil {
+		w.blocked = err
+		return
+	}
 	// Begin a live review only while there is time left before the next close.
 	// Otherwise reacquire prices, recording any missed minute without a fill.
 	due := time.UnixMilli(r.Bars[r.At][0]).Add(time.Minute)

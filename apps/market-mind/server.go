@@ -211,6 +211,15 @@ func existing(addr string) bool {
 	return resp.StatusCode == 200 && string(body) == "market-mind-local-v1"
 }
 
+func startBotLoop(loop func()) <-chan struct{} {
+	done := make(chan struct{})
+	go func() { defer close(done); loop() }()
+	return done
+}
+func stopAndJoinBot(cancel context.CancelFunc, done <-chan struct{}) {
+	cancel()
+	<-done
+}
 func start() error {
 	dir, err := os.UserConfigDir()
 	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
@@ -252,11 +261,12 @@ func start() error {
 	stop := make(chan struct{}, 1)
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt)
+	defer signal.Stop(done)
 	workerCtx, stopBot := context.WithCancel(context.Background())
-	defer stopBot()
 	bot := paper.Open(workerCtx, filepath.Join(dir, "paper-bot.json"), save)
-	go bot.Loop()
-	srv := &http.Server{Handler: serveWithBot(addr, filepath.Join(dir, "account.json"), stop, bot), ReadHeaderTimeout: 5 * time.Second,
+	workerDone := startBotLoop(bot.Loop)
+	defer stopAndJoinBot(stopBot, workerDone)
+	srv := &http.Server{BaseContext: func(net.Listener) context.Context { return workerCtx }, Handler: serveWithBot(addr, filepath.Join(dir, "account.json"), stop, bot), ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 12 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16384}
 	failed := make(chan error, 1)
 	go func() {
@@ -270,16 +280,22 @@ func start() error {
 	if auto {
 		go launch(link.String())
 	}
+	var serveErr error
 	select {
 	case <-done:
 	case <-stop:
-	case e := <-failed:
-		return e
+	case serveErr = <-failed:
 	}
 	stopBot()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	return srv.Shutdown(ctx)
+	shutdownErr := srv.Shutdown(ctx)
+	if shutdownErr != nil {
+		shutdownErr = errors.Join(shutdownErr, srv.Close())
+	}
+	// The deferred join must finish even on server errors. Connected adapters
+	// are disabled; a blocked OS disk operation could still delay shutdown.
+	return errors.Join(serveErr, shutdownErr)
 }
 
 // Let Finder launch a fresh opener when the last browser tab has been closed.

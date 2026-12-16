@@ -24,6 +24,12 @@ func fixture(t *testing.T) *Worker {
 	file := filepath.Join(t.TempDir(), "paper-bot.json")
 	return Open(ctx, file, func(path string, b []byte) error { return os.WriteFile(path, b, 0600) })
 }
+// Connected-mode historical regression tests use injected fakes only.
+func connectedFixture(t *testing.T) *Worker {
+	w := fixture(t)
+	w.checkConfig = robot.Config.Check
+	return w
+}
 func demo() robot.Command {
 	b := make([]robot.Bar, 120)
 	for i := range b {
@@ -116,7 +122,7 @@ func modelRun() robot.Command {
 	return c
 }
 func TestPauseDuringModelReview(t *testing.T) {
-	w := fixture(t)
+	w := connectedFixture(t)
 	started := make(chan struct{})
 	pending := make(chan struct{})
 	w.model = func(q context.Context, _, _ string, f robot.Facts) (robot.Decision, error) {
@@ -147,7 +153,7 @@ func TestPauseDuringModelReview(t *testing.T) {
 func TestModelFaultAndBudget(t *testing.T) {
 	c := modelRun()
 	c.Consent = false
-	w := fixture(t)
+	w := connectedFixture(t)
 	if w.Execute(ctx, c) == nil {
 		t.Fatal("missing consent")
 	}
@@ -172,7 +178,7 @@ func TestModelFaultAndBudget(t *testing.T) {
 	}
 }
 func TestPaperModelLoop(t *testing.T) {
-	w := fixture(t)
+	w := connectedFixture(t)
 	w.model = func(_ context.Context, engine, name string, f robot.Facts) (robot.Decision, error) {
 		if engine != "local" || name == "" {
 			t.Error("wrong model")
@@ -199,7 +205,7 @@ func TestPaperModelLoop(t *testing.T) {
 	}
 }
 func TestLiveOrdersDontBackfill(t *testing.T) {
-	w := fixture(t)
+	w := connectedFixture(t)
 	c := demo()
 	start := time.Now().Truncate(time.Minute)
 	seq := c.Bars[:robot.Warmup]
@@ -234,7 +240,7 @@ func TestLiveOrdersDontBackfill(t *testing.T) {
 	}
 }
 func TestLiveModelForecastAndExit(t *testing.T) {
-	w := fixture(t)
+	w := connectedFixture(t)
 	c := modelRun()
 	c.Config.Source = "kraken"
 	c.Config.Symbol = "BTCUSD"
@@ -315,4 +321,53 @@ func TestHTTPBoundary(t *testing.T) {
 	if request("", "", tag).Code != 200 {
 		t.Fatal("did not invalidate GET")
 	}
+}
+
+func TestSyntheticPolicyRejectsConnectedAndCSV(t *testing.T) {
+	for _, source := range []string{"csv", "iex", "kraken", "btc-history", "unknown"} {
+		w := fixture(t)
+		c := demo()
+		c.Config.Source, c.Consent = source, true
+		if w.Execute(ctx, c) == nil || w.state.Run != nil {
+			t.Fatalf("accepted prohibited source %s", source)
+		}
+	}
+	for _, engine := range []string{"local", "codex", "gemini", "unknown"} {
+		w := fixture(t)
+		c := demo()
+		c.Config.Engine, c.Config.Budget, c.Consent = engine, 1, true
+		b, _ := json.Marshal(c)
+		req := httptest.NewRequest("POST", "/api/bot", bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		resp := httptest.NewRecorder()
+		w.ServeHTTP(resp, req)
+		if resp.Code != http.StatusConflict || w.state.Run != nil {
+			t.Fatalf("accepted prohibited engine %s: %d", engine, resp.Code)
+		}
+	}
+}
+
+func TestSyntheticPolicyPreservesDisallowedSavedRun(t *testing.T) {
+	w := connectedFixture(t)
+	must(t, w, modelRun()) // Only saves the session; no adapter invocation.
+	before, err := os.ReadFile(w.file)
+	if err != nil { t.Fatal(err) }
+	reopened := Open(ctx, w.file, w.save)
+	if reopened.blocked == nil || reopened.Execute(ctx, action(reopened, "resume")) == nil {
+		t.Fatal("disallowed saved run was accepted")
+	}
+	reopened.tick(time.Now().Add(time.Second))
+	after, err := os.ReadFile(w.file)
+	if err != nil || !bytes.Equal(before, after) { t.Fatal("saved run changed") }
+}
+
+func TestCancelledWorkerRejectsNewWork(t *testing.T) {
+	q, cancel := context.WithCancel(ctx)
+	file := filepath.Join(t.TempDir(), "paper-bot.json")
+	w := Open(q, file, func(path string, b []byte) error { return os.WriteFile(path, b, 0600) })
+	cancel()
+	if w.Execute(ctx, demo()) == nil || w.state.Run != nil {
+		t.Fatal("cancelled worker accepted a start")
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) { t.Fatal("cancelled worker wrote state") }
 }
