@@ -32,7 +32,11 @@ def generate_mapping():
 def write_exclusive(path, content, mode):
     """Create a new file without overwriting an existing path."""
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700 if mode == 0o600 else 0o755)
+    if mode == 0o600 and (path.parent.stat().st_mode & 0o077):
+        raise PermissionError(
+            f"private mapping directory must not be group/world accessible: {path.parent}"
+        )
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     try:
         with os.fdopen(descriptor, "wb") as handle:

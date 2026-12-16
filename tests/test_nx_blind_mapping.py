@@ -40,6 +40,19 @@ class TestMappingGeneration(unittest.TestCase):
             self.assertNotIn("◇", saved_manifest)
             self.assertNotIn("A1", saved_manifest)
 
+    def test_private_mapping_rejects_group_world_accessible_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            public_dir = root / "public"
+            public_dir.mkdir(mode=0o755)
+            with self.assertRaisesRegex(PermissionError, "group/world accessible"):
+                generator.create_mapping_files(
+                    public_dir / "mapping.json",
+                    root / "public-manifest.json",
+                )
+            self.assertFalse((public_dir / "mapping.json").exists())
+            self.assertFalse((root / "public-manifest.json").exists())
+
     def test_existing_private_file_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             mapping_path = pathlib.Path(directory) / "mapping.json"
