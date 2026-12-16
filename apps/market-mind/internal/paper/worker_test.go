@@ -19,11 +19,18 @@ import (
 
 var ctx = context.Background()
 
+// Historical unit fixtures intentionally use manufactured test sequences.
+func openFixture(ctx context.Context, path string, save writer) *Worker {
+	return openWorker(ctx, path, save,
+		func(robot.Config, []robot.Bar) error { return nil })
+}
+
 func fixture(t *testing.T) *Worker {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "paper-bot.json")
-	return Open(ctx, file, func(path string, b []byte) error { return os.WriteFile(path, b, 0600) })
+	return openFixture(ctx, file, func(path string, b []byte) error { return os.WriteFile(path, b, 0600) })
 }
+
 // Connected-mode historical regression tests use injected fakes only.
 func connectedFixture(t *testing.T) *Worker {
 	w := fixture(t)
@@ -72,7 +79,7 @@ func TestSingleClockAndResume(t *testing.T) {
 		t.Fatal("stale tab changed the run")
 	}
 	must(t, w, action(w, "resume"))
-	restored := Open(ctx, w.file, w.save)
+	restored := openFixture(ctx, w.file, w.save)
 	if restored.blocked != nil || restored.state.Status != "paused" || restored.state.Run.Bot != w.state.Run.Bot {
 		t.Fatal("restart")
 	}
@@ -104,7 +111,7 @@ func TestStorageFailureStopsWorker(t *testing.T) {
 	invalid.Run.Bot.Cash++
 	b, _ := json.Marshal(invalid)
 	save(w.file, b)
-	restored := Open(ctx, w.file, save)
+	restored := openFixture(ctx, w.file, save)
 	if restored.blocked == nil || restored.Execute(ctx, demo()) == nil {
 		t.Fatal("accepted corrupt position")
 	}
@@ -351,14 +358,18 @@ func TestSyntheticPolicyPreservesDisallowedSavedRun(t *testing.T) {
 	w := connectedFixture(t)
 	must(t, w, modelRun()) // Only saves the session; no adapter invocation.
 	before, err := os.ReadFile(w.file)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	reopened := Open(ctx, w.file, w.save)
 	if reopened.blocked == nil || reopened.Execute(ctx, action(reopened, "resume")) == nil {
 		t.Fatal("disallowed saved run was accepted")
 	}
 	reopened.tick(time.Now().Add(time.Second))
 	after, err := os.ReadFile(w.file)
-	if err != nil || !bytes.Equal(before, after) { t.Fatal("saved run changed") }
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("saved run changed")
+	}
 }
 
 func TestCancelledWorkerRejectsNewWork(t *testing.T) {
@@ -369,5 +380,108 @@ func TestCancelledWorkerRejectsNewWork(t *testing.T) {
 	if w.Execute(ctx, demo()) == nil || w.state.Run != nil {
 		t.Fatal("cancelled worker accepted a start")
 	}
-	if _, err := os.Stat(file); !os.IsNotExist(err) { t.Fatal("cancelled worker wrote state") }
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("cancelled worker wrote state")
+	}
+}
+
+func canonicalNVDA() []robot.Bar {
+	prices := []int64{
+		12233, 12384, 12378, 12365, 12803, 12754, 12879, 12956, 12806, 12877,
+		12557, 12550, 12637, 12563, 12486, 12290, 12252, 12421, 12380, 12437,
+		12595, 12910, 12816, 13025, 13269, 12961, 13226, 13277, 13066, 12724,
+		12753, 12552, 12489, 12510, 12279, 12261, 12319, 12231, 12480, 12457,
+		12698, 12749, 12964, 12961, 12796, 12612, 12466, 12427, 12094, 12086,
+		11885, 12097, 11638, 11543, 11707, 11871, 11713, 11796, 11635, 11988,
+		11832, 11893, 11707, 11472, 11274, 11390, 11519, 11078, 11228, 11280,
+		11748, 12001, 12079, 12524, 12803, 12896, 13143, 13494, 13779, 13643,
+		13567, 13658, 13809, 13481, 13553, 13600, 13496, 13645, 13998, 13925,
+		13947, 14139, 14275, 14401, 14641, 14398, 14667, 14532, 14136, 14224,
+		14009, 13895, 13870, 13777, 13872, 13747, 13919, 13701, 13868, 13849,
+		13902, 14021, 14120, 14260, 14164, 14151, 13851, 13746, 13790, 14262,
+	}
+
+	bars := make([]robot.Bar, 0, len(prices))
+	day := time.UnixMilli(1782835200000).UTC()
+
+	for _, price := range prices {
+		for day.Weekday() == time.Saturday || day.Weekday() == time.Sunday {
+			day = day.AddDate(0, 0, 1)
+		}
+		bars = append(bars, robot.Bar{day.UnixMilli(), price})
+		day = day.AddDate(0, 0, 1)
+	}
+
+	return bars
+}
+
+func TestCanonicalSampleGate(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "paper-bot.json")
+	save := func(path string, b []byte) error {
+		return os.WriteFile(path, b, 0600)
+	}
+	w := Open(ctx, file, save)
+
+	forged := demo()
+	if w.Execute(ctx, forged) == nil {
+		t.Fatal("arbitrary prices accepted")
+	}
+
+	good := demo()
+	good.Bars = canonicalNVDA()
+
+	tampered := good
+	tampered.Bars = append([]robot.Bar(nil), good.Bars...)
+	tampered.Bars[40][1]++
+
+	if w.Execute(ctx, tampered) == nil {
+		t.Fatal("modified price accepted")
+	}
+
+	tampered.Bars = append([]robot.Bar(nil), good.Bars...)
+	tampered.Bars[40][0]++
+
+	if w.Execute(ctx, tampered) == nil {
+		t.Fatal("modified timestamp accepted")
+	}
+
+	wrong := good
+	wrong.Config.Symbol = "AAPL"
+	if w.Execute(ctx, wrong) == nil {
+		t.Fatal("incorrect symbol accepted")
+	}
+
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("rejected data changed saved state")
+	}
+
+	must(t, w, good)
+
+	recovered := Open(ctx, file, save)
+	if recovered.blocked != nil || recovered.state.Status != "paused" {
+		t.Fatal("canonical dataset failed recovery", recovered.blocked)
+	}
+}
+
+func TestUntrustedSyntheticSavedRunPreserved(t *testing.T) {
+	w := fixture(t)
+	must(t, w, demo())
+
+	before, err := os.ReadFile(w.file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recovered := Open(ctx, w.file, w.save)
+	if recovered.blocked == nil {
+		t.Fatal("untrusted stored dataset accepted")
+	}
+	if recovered.Execute(ctx, action(recovered, "resume")) == nil {
+		t.Fatal("untrusted stored dataset resumed")
+	}
+
+	after, err := os.ReadFile(w.file)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("untrusted source file was modified")
+	}
 }

@@ -22,7 +22,9 @@ func update(raw string) error {
 	switch cmd.Action {
 	case "start":
 		c := cmd.Config
-		if err := c.CheckSynthetic(); err != nil { return err }
+		if err := robot.CheckSampleBars(c, cmd.Bars); err != nil {
+			return err
+		}
 		if err := current.Start(cmd, "On device"); err != nil {
 			return err
 		}
@@ -50,7 +52,7 @@ func handle(_ js.Value, args []js.Value) any {
 		current = robot.Session{}
 		raw := args[1].String()
 		if raw != "" {
-			if json.Unmarshal([]byte(raw), &current) != nil || current.Verify() != nil || current.Run.Config.CheckSynthetic() != nil {
+			if json.Unmarshal([]byte(raw), &current) != nil || current.Verify() != nil || robot.CheckSampleBars(current.Run.Config, current.Run.Bars) != nil {
 				current = robot.Session{}
 				err = errors.New("Cannot verify this saved offline run. The original is unchanged.")
 			} else if current.Running() {

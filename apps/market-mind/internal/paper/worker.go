@@ -13,27 +13,35 @@ import (
 
 type writer func(string, []byte) error
 type Worker struct {
-	mu      sync.Mutex
-	state   robot.Session
-	file    string
-	save    writer
-	feed    Feed
-	model   Adviser
-	cancel  context.CancelFunc
-	ctx     context.Context
-	blocked error
+	mu          sync.Mutex
+	state       robot.Session
+	file        string
+	save        writer
+	feed        Feed
+	model       Adviser
+	cancel      context.CancelFunc
+	ctx         context.Context
+	blocked     error
 	checkConfig func(robot.Config) error
-	next    time.Time
-	armed   time.Time
+	checkBars   func(robot.Config, []robot.Bar) error
+	next        time.Time
+	armed       time.Time
 }
 
 var saveError = errors.New("Cannot save bot progress. The simulation stopped. Check free space and reopen the app.")
 
 func Open(ctx context.Context, path string, save writer) *Worker {
+	return openWorker(ctx, path, save, robot.CheckSampleBars)
+}
+
+func openWorker(ctx context.Context, path string, save writer,
+	checkBars func(robot.Config, []robot.Bar) error) *Worker {
 	// External adapters are deliberately not wired in this candidate.
-	w := &Worker{file: path, ctx: ctx, save: save, checkConfig: robot.Config.CheckSynthetic,
+	w := &Worker{file: path, ctx: ctx, save: save, checkConfig: robot.Config.CheckSynthetic, checkBars: checkBars,
 		feed: func(context.Context, robot.Config, time.Time) ([]robot.Bar, error) { return nil, invalidFeed },
-		model: func(context.Context, string, string, robot.Facts) (robot.Decision, error) { return robot.Decision{}, badAnswer },
+		model: func(context.Context, string, string, robot.Facts) (robot.Decision, error) {
+			return robot.Decision{}, badAnswer
+		},
 	}
 	b, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
@@ -44,6 +52,10 @@ func Open(ctx context.Context, path string, save writer) *Worker {
 		return w
 	}
 	if err := w.checkConfig(w.state.Run.Config); err != nil {
+		w.blocked = err
+		return w
+	}
+	if err := w.checkBars(w.state.Run.Config, w.state.Run.Bars); err != nil {
 		w.blocked = err
 		return w
 	}
@@ -77,9 +89,16 @@ func (w *Worker) Execute(ctx context.Context, cmd robot.Command) error {
 		return errors.New("The worker is shutting down.")
 	}
 	if cmd.Action == "start" {
-		if err := w.checkConfig(cmd.Config); err != nil { return err }
+		if err := w.checkConfig(cmd.Config); err != nil {
+			return err
+		}
+		if err := w.checkBars(cmd.Config, cmd.Bars); err != nil {
+			return err
+		}
 	} else if w.state.Run != nil {
-		if err := w.checkConfig(w.state.Run.Config); err != nil { return err }
+		if err := w.checkConfig(w.state.Run.Config); err != nil {
+			return err
+		}
 	}
 	if err := w.state.Check(cmd); err != nil {
 		return err
