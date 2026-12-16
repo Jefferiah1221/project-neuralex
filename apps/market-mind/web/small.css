@@ -1,0 +1,253 @@
+@media(min-width:1400px) and (min-height:1000px){:root{--chart-height:310px}}
+@media(max-height:800px) and (min-width:821px){
+  :root{--chart-height:230px}
+  .headerline{height:70px}#main{padding-top:32px}
+  #plot{margin:20px 0 13px}
+  .watched .asset-row{min-height:65px}
+  .watch .panelhead{height:58px}
+  .shortcut{min-height:136px;padding-block:17px}
+  .holdings{margin-top:24px}
+  .graph-tools{margin-bottom:19px}
+}
+@media(max-width:1210px){
+  .wrap,#main{width:92%}
+  .frame{gap:4.2vw}
+  .headerline{gap:3vw}
+  .topnav{gap:1.9vw}
+  .header-end{gap:13px}
+  .searchbox{width:175px}
+  .brand{font-size:1.25rem}
+  .wordmark{width:32px}
+  .watched .marketrow{padding-inline:17px}
+  .watched .asset-row{gap:9px;grid-template-columns:minmax(0,1fr) 24% minmax(69px,.6fr)}
+  .watched .company{gap:9px}
+  .sim{font-size:.81rem}
+  .ticket-panel{padding:21px}
+  .data-table{font-size:.88rem}
+}
+@media(min-width:821px) and (max-width:1100px){
+  .headerline{gap:3.5vw}
+  .topnav{gap:2.2vw}
+  .searchbox{width:38px;height:38px;border-radius:50%;padding:0;justify-content:center}
+  .searchbox span,.searchbox kbd{display:none}
+  .header-end{gap:9px}
+  .frame{gap:3.7vw;grid-template-columns:minmax(0,1fr) 312px}
+  .periods{gap:4px}
+  .periods button{min-width:40px}
+  .company{gap:9px}
+  .logo{--size:34px}
+  .data-table .totalcol{display:none}
+  .data-table .companytext small{max-width:88px}
+  .metrics{gap:0 18px}
+  .metrics .kv{align-items:flex-start;flex-direction:column;gap:5px}
+  .below-chart{align-items:flex-start;flex-wrap:wrap;gap:4px}
+  .tabs{gap:20px}
+  .tabs button{font-size:.9rem}
+  .inset,.ticket-panel{padding:19px}
+  .tool .formgrid{column-gap:13px}
+}
+@media(min-width:821px) and (max-width:945px){
+  .topnav{gap:16px}
+  .topnav button{font-size:.866rem}
+  .headerline{gap:22px}
+  .brand{font-size:1.12rem;gap:5px}
+  .mode{font-size:.78rem;gap:4px;padding:9px}
+  .trade{min-width:99px;padding-inline:16px}
+  .figure{font-size:2.58rem}
+  .frame{grid-template-columns:minmax(0,1fr) 304px;gap:3vw}
+  .periods button{min-width:36px}
+  .filters button{padding-inline:11px}
+  .widecol{display:none}
+  .orderrow{gap:8px}
+  .tabs{gap:16px}
+  .tool .rule-grid{grid-template-columns:1fr 1fr}
+  .rule-grid .inputlabel:first-child{grid-column:span 2}
+}
+@media(max-width:820px){
+  :root{--chart-height:260px}
+  .wrap,#main{width:90%;max-width:690px}
+  #main{padding-top:30px}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .topnav,.ticket-side{display:none}
+  #mobile:not(:empty){display:flex;position:fixed;inset:auto 0 0;z-index:5;align-items:stretch;background:var(--panel);border-top:1px solid var(--stroke);padding:3px 6px env(safe-area-inset-bottom)}
+  #mobile button{flex:1;display:flex;min-height:63px;flex-direction:column;gap:5px;color:var(--muted);font-size:.78rem;font-weight:600}
+  .mobile-trade{display:flex;min-height:40px;padding-inline:15px;font-size:.9rem}
+  .headerline{height:66px;gap:10px}
+  .header-end{gap:10px}
+  .frame{display:flex;flex-direction:column;align-items:stretch;gap:32px}
+  .watch .asset-row{min-height:68px;grid-template-columns:minmax(0,1fr) 27% minmax(80px,.58fr)}
+  .watch .spark{max-width:136px;justify-self:center}
+  .shortcut{min-height:142px}
+  .contours{max-width:250px}
+  .trade{min-width:99px;padding:10px 18px}
+  .figure{font-size:2.7rem}
+  .graph-tools{margin-bottom:20px}
+  .periods{gap:4px}
+  .ticket-side{position:static}
+  .data-table{font-size:.88rem}
+  .footline{margin-top:24px;flex-wrap:wrap;font-size:.8rem;gap:9px}
+  .footline button:last-child{display:none}
+  #toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+  .entry .row{flex-wrap:wrap}
+  .inputbox input,.finder input,textarea,.ticket-select select{font-size:1rem}
+}
+@media(max-width:670px){
+  .searchbox{width:36px;height:36px;border-radius:50%;padding:0;justify-content:center;background:none;color:var(--ink)}
+  .searchbox kbd,.searchbox span{display:none}
+  .header-end{gap:7px}
+  .brand{font-size:1.17rem;gap:7px}
+  .mode{font-size:.8rem;padding:8px 10px;gap:4px}
+  .mode>.ico:first-child{display:none}
+  .data-table .totalcol{display:none}
+  .graphhead{gap:8px}
+  .figure{font-size:2.48rem}
+  .tv{font-size:.82rem}
+  .movement{gap:7px;font-size:.89rem}
+  .graph-actions{gap:5px}
+  .periods button{min-width:40px}
+  .below-chart{flex-wrap:wrap;gap:5px 12px}
+  .orderrow{gap:11px}
+  .orderrow .widecol{display:none}
+  .metrics{gap:0 22px}
+  .metrics .kv{flex-direction:column;align-items:flex-start;gap:4px;padding:13px 0}
+  .tool .rule-grid{grid-template-columns:1fr 1fr}
+  .rule-grid .inputlabel:first-child{grid-column:span 2}
+}
+@media(max-width:645px),(min-width:821px) and (max-width:970px){
+  .graph:not(.instrument) .movement{padding-right:0}
+  .hero-clock{position:static;margin-top:0;min-height:30px}
+  .graph:not(.instrument) .graphhead{display:block}
+  .graph:not(.instrument) .graph-actions{top:38px}
+  .graph:not(.instrument) #plot{margin-top:12px}
+}
+@media(max-width:520px){
+  :root{--chart-height:219px;--radius:14px}
+  .wrap,#main{width:calc(100% - 40px)}
+  #main{padding-top:23px}
+  .brand{font-size:1.11rem;gap:5px}
+  .wordmark{width:29px;height:29px}
+  .mode{font-size:.76rem}
+  .headerline{height:61px;gap:4px}
+  .header-end{gap:2px}
+  .graphhead{position:relative}
+  .graph:not(.instrument) .graph-actions{position:absolute;top:31px;right:0}
+  .trade{min-width:89px;height:39px;min-height:39px;padding-inline:15px;font-size:.89rem;gap:5px}
+  .figure{font-size:clamp(1.92rem,9.3vw,2.54rem);margin:9px 0 8px}
+  .graph:not(.instrument) .figure{padding-right:95px;width:calc(100vw - 40px)}
+  .value-title h1{font-size:1.08rem}
+  .value-title .iconbtn{height:31px;width:31px}
+  .value-title{gap:3px}
+  #plot{margin:20px 0 12px}
+  #plot text{font-size:11.5px}
+  .periods{gap:1px;flex:auto;justify-content:space-between}
+  .periods button{font-size:.825rem;min-width:34px;border-radius:8px}
+  .switches button{width:29px}
+  .graph-tools{gap:12px}
+  .buying{font-size:.94rem;padding:13px 0}
+  .buy-left,.buy-number{gap:7px}
+  .wallet{height:32px;width:32px}
+  h1{font-size:1.7rem}
+  h2,.sectionhead h2{font-size:1.24rem}
+  .sectionhead{margin-bottom:3px}
+  .holdings{margin-top:20px}
+  .company{gap:10px}
+  .logo{--size:35px}
+  .widecol,.data-table .companytext small{display:none}
+  .compact-value{display:inline}
+  .holding-value{display:none}
+  .graph .figure.large-sum{font-size:clamp(1.46rem,7.7vw,2.14rem);line-height:1.4}
+  .graph .figure.wide-sum{font-size:clamp(1.08rem,5.7vw,1.69rem);line-height:1.87}
+  .phone-shares{display:block;font-size:.79rem;white-space:normal;max-width:106px;color:var(--muted);line-height:1.4}
+  .data-table td{height:64px}
+  .data-table td,.data-table th{padding-inline:3px}
+  .data-table td:first-child button{min-width:129px}
+  .data-table .companytext strong{font-size:.93rem}
+  .frame{gap:24px}
+  .watched .marketrow{padding-inline:16px}
+  .watch .asset-row{min-height:65px;gap:7px;grid-template-columns:minmax(0,1fr) 23% minmax(69px,.61fr)}
+  .filters{gap:2px}
+  .filters button{font-size:.828rem;padding:9px 12px}
+  .marketrow{gap:4px}
+  .biglist .asset-row{grid-template-columns:minmax(0,1fr) 24% minmax(72px,25%)}
+  .biglist .asset-row .spark{width:77%;height:31px}
+  .biglist .company{gap:8px}
+  .market-header{padding-right:40px;grid-template-columns:1fr 24% minmax(72px,25%)}
+  .instrument-name{align-items:center;gap:9px}
+  .instrument-name .logo{--size:39px}
+  .instrument-name h1{font-size:1.13rem}
+  .instrument .figure{font-size:2.24rem}
+  .instrument .graph-actions{position:absolute;right:0;top:0}
+  .instrument-name{padding-right:121px}
+  .instrument-name>div{min-width:0;overflow-wrap:anywhere}
+  .mobile-trade .ico{display:none}
+  .crumb{margin-bottom:22px}
+  .orderrow{gap:8px;font-size:.89rem}
+  .orderrow>.ico:last-child{display:none}
+  .orderrow .tag{font-size:.72rem;padding:3px 7px}
+  .orderrow small{font-size:.78rem;white-space:normal}
+  .amounts{min-width:82px}
+  .btn.mini{padding-inline:13px}
+  .tool .btn{font-size:.88rem;padding-inline:16px}
+  .tabs{gap:16px;justify-content:space-between}
+  .tabs button{font-size:.86rem}
+  .tool .formgrid{column-gap:12px}
+  .tool .inputlabel{display:flex;flex-direction:column;justify-content:space-between}
+  .tool .actions{margin-top:15px}
+  .tool .actions>.btn{flex:1}
+  .modalbody{padding:0 18px 20px}
+  .modalhead{padding:15px 16px 12px 18px}
+  .modalhead h2{font-size:1.26rem}
+  .formgrid{gap:0 12px}
+  .formgrid .inputbox{gap:5px;padding-inline:10px}
+  .inputlabel{font-size:.87rem}
+  .step-buttons>.btn{font-size:.84rem;padding-inline:10px}
+  .footline{flex-direction:column;align-items:flex-start}
+  dialog{max-height:93dvh;width:calc(100vw - 20px);border-radius:18px}
+}
+@media(max-height:750px) and (min-width:971px){
+  :root{--chart-height:205px}
+  #main{padding-top:25px}
+  .headerline{height:64px}
+  .figure{font-size:2.92rem;margin-block:5px}
+  #plot{margin-block:17px 8px}
+  .graph-tools{margin-block:8px 15px}
+  .holdings{margin-top:16px}
+  .buying{padding-block:12px}
+  .sectionhead{margin-bottom:2px}
+  .data-table td{height:61px}
+}
+@media(max-width:390px){
+  .wrap,#main{width:calc(100% - 30px)}
+  .graph:not(.instrument) .figure{width:calc(100vw - 30px)}
+  .periods button{min-width:30px;font-size:.79rem}
+  .brand{font-size:1.02rem;gap:3px}
+  .wordmark{width:25px}
+  .mode{font-size:.72rem;padding:7px 8px}
+  .searchbox{width:31px}
+  .filters button{font-size:.8rem;padding-inline:8px}
+  .tabs button{font-size:.81rem}
+  .tabs{gap:10px}
+  .data-table{font-size:.835rem}
+  .data-table td:first-child button{min-width:115px}
+  .watch .company{gap:7px}
+  .watched .marketrow{padding-inline:11px}
+  .watch .asset-row{grid-template-columns:minmax(0,1fr) 22% 69px}
+  .btn.trade{padding-inline:11px;min-width:79px}
+  .entry .row{font-size:.86rem}
+}
+@media(max-width:350px){
+  .header-end .mode .ico{display:none}
+  .gear{margin-right:-5px;width:32px}
+  .headerline{gap:2px}
+  .graph-tools{gap:6px}
+  .trade .ico{display:none}
+  .data-table .phone-shares{max-width:78px}
+  .data-table .company{gap:6px}
+  .switches button{width:26px}
+  .buying{font-size:.885rem}
+  .orderrow>.logo{display:none}
+  .biglist .spark{max-width:48px}
+  .tabs{gap:7px}
+  .filters button{padding-inline:7px}
+  .movement{font-size:.81rem}
+}

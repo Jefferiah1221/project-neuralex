@@ -14,6 +14,7 @@ We investigate what can be demonstrated through controlled exchanges—not what 
 - [NX-BLIND-01 experiment protocol](docs/EXPERIMENT_NX_BLIND_01.md)
 - [Research status and limitations](docs/STATUS.md/STATUS.md)
 - [No-capital readiness plan](docs/NO_CAPITAL_READINESS.md)
+- [Market Mind paper trading](apps/market-mind/README.md) — optional local simulator for comparing decisions and costs with paper cash.
 - [NX-BLIND-01 operator guide](docs/NX_BLIND_01_OPERATOR_GUIDE.md)
 - [NX-BLIND-01 timestamping plan](docs/NX_BLIND_01_TIMESTAMPING.md)
 - [NX-BLIND-01 data schema](docs/NX_BLIND_01_DATA_SCHEMA.md)
